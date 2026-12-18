@@ -1,0 +1,1469 @@
+openapi: 3.1.0
+info:
+  title: Llamad Cluster Control Plane API
+  version: 1.0.0
+  description: >
+    HTTP/REST v1 (`/api/v1`) and Server-Sent Events (SSE) contract between the
+    React web frontend and the coordinator backend for managing distributed GPU
+    cluster nodes (`rpc-server` and live GPU telemetry), discovering local LLM
+    models (Ollama manifests/blobs and `.gguf` files), orchestrating
+    `llama-server` deployments, and storing reusable deployment presets.
+servers:
+  - url: http://localhost:8080
+    description: Local coordinator backend server
+tags:
+  - name: Nodes
+    description: GPU cluster node inventory, telemetry, and rpc-server lifecycle
+  - name: Models
+    description: Local Ollama and GGUF model catalog discovery
+  - name: Deployments
+    description: llama-server deployment lifecycle, command preview, and log streaming
+  - name: Presets
+    description: Reusable llama-server deployment configuration presets
+  - name: Events
+    description: Real-time cluster Server-Sent Events (SSE) stream
+
+paths:
+  /api/v1/nodes:
+    get:
+      tags:
+        - Nodes
+      operationId: listNodes
+      summary: List cluster GPU nodes with live telemetry
+      description: >
+        Returns all registered GPU cluster nodes including connectivity status,
+        rpc-server process state, and live per-GPU telemetry.
+      responses:
+        '200':
+          description: List of registered GPU nodes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Node'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Nodes
+      operationId: createNode
+      summary: Register a new GPU node
+      description: Persists a new GPU node in the cluster inventory.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateNodeRequest'
+      responses:
+        '201':
+          description: GPU node registered successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/nodes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags:
+        - Nodes
+      operationId: getNode
+      summary: Inspect a GPU node
+      description: Returns connectivity status, rpc-server state, and GPU telemetry for a single node.
+      responses:
+        '200':
+          description: GPU node details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Nodes
+      operationId: deleteNode
+      summary: Remove a registered GPU node
+      description: Removes an existing GPU node from the cluster inventory.
+      responses:
+        '204':
+          description: GPU node removed successfully.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/nodes/{id}/rpc/start:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    post:
+      tags:
+        - Nodes
+      operationId: startNodeRpc
+      summary: Start rpc-server on a GPU node
+      description: >
+        Instructs the node agent (or local coordinator process) to start
+        rpc-server and returns the updated rpc-server status.
+      responses:
+        '200':
+          description: rpc-server started successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RpcActionResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/nodes/{id}/rpc/stop:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    post:
+      tags:
+        - Nodes
+      operationId: stopNodeRpc
+      summary: Stop rpc-server on a GPU node
+      description: Instructs the node agent to stop rpc-server and returns the resulting rpc state.
+      responses:
+        '200':
+          description: rpc-server stopped successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RpcActionResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/nodes/{id}/rpc/restart:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    post:
+      tags:
+        - Nodes
+      operationId: restartNodeRpc
+      summary: Restart rpc-server on a GPU node
+      description: Instructs the node agent to restart rpc-server and returns the resulting rpc state.
+      responses:
+        '200':
+          description: rpc-server restarted successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RpcActionResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/nodes/{id}/rpc/logs:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags:
+        - Nodes
+      operationId: streamNodeRpcLogs
+      summary: Stream rpc-server logs via SSE
+      description: >
+        Opens a Server-Sent Events (`text/event-stream`) connection that streams
+        real-time log lines from `rpc-server` on the target GPU node. Each SSE
+        event carries `event: log` and a JSON payload conforming to `LogLineEvent`.
+      parameters:
+        - name: tail
+          in: query
+          required: false
+          description: Number of recent historical log lines to replay before streaming live output.
+          schema:
+            type: integer
+            minimum: 0
+            default: 100
+      responses:
+        '200':
+          description: Real-time SSE stream of rpc-server log lines.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: >
+                  SSE stream where each event uses `event: log` and `data:`
+                  containing JSON matching `#/components/schemas/LogLineEvent`.
+              example: |
+                event: log
+                data: {"timestamp":"2026-12-18T18:10:01Z","stream":"stdout","line":"Starting RPC server on 0.0.0.0:50052"}
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/models:
+    get:
+      tags:
+        - Models
+      operationId: listModels
+      summary: List discovered local LLM models
+      description: >
+        Returns local LLM models discovered by resolving Ollama manifests to
+        their underlying `sha256-*` blob paths alongside standalone `.gguf` files.
+      responses:
+        '200':
+          description: List of discovered models.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Model'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/models/scan:
+    post:
+      tags:
+        - Models
+      operationId: scanModels
+      summary: Trigger local model catalog rescan
+      description: >
+        Rescans configured Ollama manifest/blob directories and standalone
+        `.gguf` directories and returns the refreshed model list.
+      responses:
+        '200':
+          description: Refreshed list of discovered models.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Model'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/deployments:
+    get:
+      tags:
+        - Deployments
+      operationId: listDeployments
+      summary: List llama-server deployments
+      description: Returns all tracked llama-server deployments and their current lifecycle states.
+      responses:
+        '200':
+          description: List of deployments.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Deployment'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Deployments
+      operationId: createDeployment
+      summary: Launch a distributed llama-server deployment
+      description: >
+        Validates the configuration, ensures the target port is available and
+        participating RPC nodes are ready, spawns `llama-server` using an
+        explicit argument array (never a shell), and returns the created
+        deployment resource in `starting` or `loading_model` state.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDeploymentRequest'
+      responses:
+        '201':
+          description: Deployment created and launch initiated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Port already in use (`PORT_IN_USE`) or conflicting deployment state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: PORT_IN_USE
+                  message: El puerto 8081 ya esta ocupado por otro despliegue activo.
+                  details:
+                    port: 8081
+                    deploymentId: dep-01
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/deployments/preview-command:
+    post:
+      tags:
+        - Deployments
+      operationId: previewDeploymentCommand
+      summary: Preview generated llama-server command without launching
+      description: >
+        Validates a deployment configuration and returns the exact `llama-server`
+        command string and `argv` array without starting any process.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDeploymentRequest'
+      responses:
+        '200':
+          description: Validated command preview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/deployments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags:
+        - Deployments
+      operationId: getDeployment
+      summary: Inspect a llama-server deployment
+      description: Returns current status, endpoint metadata, command, and configuration for a deployment.
+      responses:
+        '200':
+          description: Deployment details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Deployments
+      operationId: deleteDeployment
+      summary: Delete a stopped deployment
+      description: Removes a stopped deployment record from the coordinator.
+      responses:
+        '204':
+          description: Deployment deleted successfully.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/deployments/{id}/stop:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    post:
+      tags:
+        - Deployments
+      operationId: stopDeployment
+      summary: Stop a running llama-server deployment
+      description: Stops the target llama-server process and returns the updated deployment state.
+      responses:
+        '200':
+          description: Deployment stopped or transitioning to stopped.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/deployments/{id}/restart:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    post:
+      tags:
+        - Deployments
+      operationId: restartDeployment
+      summary: Restart a llama-server deployment
+      description: Restarts the target llama-server process with its saved configuration and returns the updated deployment state.
+      responses:
+        '200':
+          description: Deployment restarted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/deployments/{id}/logs:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags:
+        - Deployments
+      operationId: streamDeploymentLogs
+      summary: Stream llama-server logs via SSE
+      description: >
+        Opens a Server-Sent Events (`text/event-stream`) connection streaming
+        real-time `stdout` and `stderr` lines from the `llama-server` process.
+        Each SSE event uses `event: log` and `data:` matching `LogLineEvent`.
+      parameters:
+        - name: tail
+          in: query
+          required: false
+          description: Number of recent historical log lines to replay before streaming live output.
+          schema:
+            type: integer
+            minimum: 0
+            default: 100
+      responses:
+        '200':
+          description: Real-time SSE stream of llama-server stdout/stderr lines.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: >
+                  SSE stream where each event uses `event: log` and `data:`
+                  containing JSON matching `#/components/schemas/LogLineEvent`.
+              example: |
+                event: log
+                data: {"timestamp":"2026-12-18T18:15:02Z","stream":"stderr","line":"main: HTTP server is listening on http://0.0.0.0:8081"}
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/presets:
+    get:
+      tags:
+        - Presets
+      operationId: listPresets
+      summary: List saved deployment presets
+      description: Returns all reusable llama-server deployment configuration presets.
+      responses:
+        '200':
+          description: List of saved presets.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Preset'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Presets
+      operationId: createPreset
+      summary: Create a deployment preset
+      description: Persists a reusable llama-server deployment configuration preset.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PresetInput'
+      responses:
+        '201':
+          description: Preset created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/presets/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags:
+        - Presets
+      operationId: getPreset
+      summary: Get a deployment preset by ID
+      description: Returns a single saved deployment preset.
+      responses:
+        '200':
+          description: Preset details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preset'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      tags:
+        - Presets
+      operationId: updatePreset
+      summary: Update an existing deployment preset
+      description: Replaces the name, description, and deployment configuration of an existing preset.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PresetInput'
+      responses:
+        '200':
+          description: Preset updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Presets
+      operationId: deletePreset
+      summary: Delete a deployment preset
+      description: Removes an existing deployment preset.
+      responses:
+        '204':
+          description: Preset deleted successfully.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/events:
+    get:
+      tags:
+        - Events
+      operationId: streamClusterEvents
+      summary: Subscribe to global real-time cluster events via SSE
+      description: >
+        Opens a global Server-Sent Events (`text/event-stream`) channel emitting
+        live cluster telemetry and state transitions:
+        - `event: node.metrics` -> JSON matching `#/components/schemas/NodeMetricsEvent`
+        - `event: node.rpc_status` -> JSON matching `#/components/schemas/NodeRpcStatusEvent`
+        - `event: deployment.status` -> JSON matching `#/components/schemas/DeploymentStatusEvent`
+      responses:
+        '200':
+          description: Real-time SSE stream of cluster events.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: >
+                  SSE stream emitting named events (`node.metrics`,
+                  `node.rpc_status`, `deployment.status`) with JSON data
+                  matching `#/components/schemas/ClusterEventPayload`.
+              example: |
+                event: node.metrics
+                data: {"nodeId":"node-ameno","status":"online","timestamp":"2026-12-18T18:20:00Z","gpus":[{"index":0,"name":"NVIDIA RTX 4090","vramTotalMb":24576,"vramUsedMb":12400,"vramFreeMb":12176,"temperatureC":58,"utilizationPct":42}]}
+
+                event: node.rpc_status
+                data: {"nodeId":"node-ameno","timestamp":"2026-12-18T18:20:01Z","rpc":{"status":"running","pid":14821,"startedAt":"2026-12-18T18:10:00Z"}}
+
+                event: deployment.status
+                data: {"deploymentId":"dep-01","status":"running","pid":21940,"timestamp":"2026-12-18T18:20:02Z","errorMessage":null}
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      description: Unique identifier of the resource.
+      schema:
+        type: string
+        minLength: 1
+
+  schemas:
+    ErrorDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - message
+        - details
+      properties:
+        code:
+          type: string
+          description: Stable machine-readable error code (e.g. PORT_IN_USE, NODE_NOT_FOUND, AGENT_UNREACHABLE).
+        message:
+          type: string
+          description: Human-readable error message.
+        details:
+          type: object
+          additionalProperties: true
+          description: Structured contextual details for the error.
+
+    ErrorEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorDetail'
+      example:
+        error:
+          code: PORT_IN_USE
+          message: El puerto 8081 ya esta ocupado por otro despliegue activo.
+          details:
+            port: 8081
+            deploymentId: dep-01
+
+    RpcProcessState:
+      type: string
+      enum:
+        - running
+        - stopped
+        - starting
+        - error
+        - unknown
+
+    RpcStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - pid
+        - startedAt
+      properties:
+        status:
+          $ref: '#/components/schemas/RpcProcessState'
+        pid:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          description: OS process ID of rpc-server when running, or null when stopped.
+        startedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: ISO-8601 UTC timestamp when rpc-server was started, or null when stopped.
+        errorMessage:
+          type:
+            - string
+            - 'null'
+          description: Optional last error reported by the node agent.
+      example:
+        status: running
+        pid: 14821
+        startedAt: '2026-12-18T18:10:00Z'
+
+    GpuTelemetry:
+      type: object
+      additionalProperties: false
+      required:
+        - index
+        - name
+        - vramTotalMb
+        - vramUsedMb
+        - vramFreeMb
+        - temperatureC
+        - utilizationPct
+      properties:
+        index:
+          type: integer
+          minimum: 0
+        name:
+          type: string
+        vramTotalMb:
+          type: integer
+          minimum: 0
+        vramUsedMb:
+          type: integer
+          minimum: 0
+        vramFreeMb:
+          type: integer
+          minimum: 0
+        temperatureC:
+          type: number
+        utilizationPct:
+          type: number
+          minimum: 0
+          maximum: 100
+      example:
+        index: 0
+        name: NVIDIA RTX 4090
+        vramTotalMb: 24576
+        vramUsedMb: 12400
+        vramFreeMb: 12176
+        temperatureC: 58
+        utilizationPct: 42
+
+    NodeConnectivityStatus:
+      type: string
+      enum:
+        - online
+        - offline
+        - degraded
+        - unknown
+
+    Node:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - host
+        - agentPort
+        - rpcPort
+        - isLocal
+        - status
+        - rpc
+        - gpus
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        host:
+          type: string
+          minLength: 1
+        agentPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        rpcPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        isLocal:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/NodeConnectivityStatus'
+        rpc:
+          $ref: '#/components/schemas/RpcStatus'
+        gpus:
+          type: array
+          items:
+            $ref: '#/components/schemas/GpuTelemetry'
+      example:
+        id: node-ameno
+        name: ameno.edv.uniovi.es
+        host: ameno.edv.uniovi.es
+        agentPort: 9090
+        rpcPort: 50052
+        isLocal: false
+        status: online
+        rpc:
+          status: running
+          pid: 14821
+          startedAt: '2026-12-18T18:10:00Z'
+        gpus:
+          - index: 0
+            name: NVIDIA RTX 4090
+            vramTotalMb: 24576
+            vramUsedMb: 12400
+            vramFreeMb: 12176
+            temperatureC: 58
+            utilizationPct: 42
+
+    CreateNodeRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - host
+        - agentPort
+        - rpcPort
+        - isLocal
+      properties:
+        name:
+          type: string
+          minLength: 1
+        host:
+          type: string
+          minLength: 1
+        agentPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        rpcPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        isLocal:
+          type: boolean
+      example:
+        name: ameno.edv.uniovi.es
+        host: ameno.edv.uniovi.es
+        agentPort: 9090
+        rpcPort: 50052
+        isLocal: false
+
+    RpcActionResponse:
+      $ref: '#/components/schemas/RpcStatus'
+
+    LogLineEvent:
+      type: object
+      additionalProperties: false
+      required:
+        - timestamp
+        - stream
+        - line
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        stream:
+          type: string
+          enum:
+            - stdout
+            - stderr
+        line:
+          type: string
+      example:
+        timestamp: '2026-12-18T18:10:01Z'
+        stream: stdout
+        line: Starting RPC server on 0.0.0.0:50052
+
+    ModelSource:
+      type: string
+      enum:
+        - ollama
+        - gguf
+
+    Model:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - source
+        - path
+        - sizeBytes
+        - quantization
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        source:
+          $ref: '#/components/schemas/ModelSource'
+        path:
+          type: string
+          minLength: 1
+          description: Absolute filesystem path to the model blob or .gguf file.
+        sizeBytes:
+          type: integer
+          minimum: 0
+        quantization:
+          type:
+            - string
+            - 'null'
+          description: Detected quantization label (e.g. Q4_K_M, Q8_0) or null if unknown.
+      example:
+        id: sha256-4824460d29f2
+        name: llama3.3:70b-q4_K_M
+        source: ollama
+        path: /usr/share/ollama/.ollama/models/blobs/sha256-4824460d29f2058aaf6e1118a63a7a197a09bed509f0e7d4e2efb1ee273b447d
+        sizeBytes: 42518020096
+        quantization: Q4_K_M
+
+    SplitMode:
+      type: string
+      enum:
+        - none
+        - layer
+        - row
+      description: Maps to `llama-server -sm <mode>`.
+
+    FlashAttentionMode:
+      type: string
+      enum:
+        - 'on'
+        - 'off'
+        - auto
+      description: Maps to `llama-server -fa <mode>`.
+
+    KvCacheType:
+      type: string
+      enum:
+        - f32
+        - f16
+        - bf16
+        - q8_0
+        - q4_0
+        - q4_1
+        - iq4_nl
+        - q5_0
+        - q5_1
+      description: Maps to `llama-server -ctk <type>` and `-ctv <type>`.
+
+    DeploymentNodeSplit:
+      type: object
+      additionalProperties: false
+      required:
+        - nodeId
+        - tensorSplit
+      properties:
+        nodeId:
+          type: string
+          minLength: 1
+        tensorSplit:
+          type: number
+          exclusiveMinimum: 0
+          description: Proportional tensor split weight for `-ts`.
+      example:
+        nodeId: node-ameno
+        tensorSplit: 0.67
+
+    CreateDeploymentRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - modelPath
+        - host
+        - port
+        - splitMode
+        - gpuLayers
+        - contextSize
+        - flashAttention
+        - cacheTypeK
+        - cacheTypeV
+        - nodes
+        - extraArgs
+      properties:
+        name:
+          type: string
+          minLength: 1
+        modelPath:
+          type: string
+          minLength: 1
+          description: Absolute path to the model blob or `.gguf` file (`-m`).
+        host:
+          type: string
+          minLength: 1
+          description: Bind address (`--host`).
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          description: Listening HTTP port (`--port`).
+        splitMode:
+          $ref: '#/components/schemas/SplitMode'
+        gpuLayers:
+          type: integer
+          minimum: 0
+          description: Number of layers to offload to GPU (`-ngl`).
+        contextSize:
+          type: integer
+          minimum: 128
+          description: Prompt/context window size (`-c`).
+        flashAttention:
+          $ref: '#/components/schemas/FlashAttentionMode'
+        cacheTypeK:
+          $ref: '#/components/schemas/KvCacheType'
+        cacheTypeV:
+          $ref: '#/components/schemas/KvCacheType'
+        nodes:
+          type: array
+          minItems: 1
+          description: Ordered list of participating GPU nodes and their tensor split weights (`--rpc`, `-ts`).
+          items:
+            $ref: '#/components/schemas/DeploymentNodeSplit'
+        extraArgs:
+          type: array
+          description: Additional validated CLI arguments appended to `llama-server` argv (executed without shell).
+          items:
+            type: string
+      example:
+        name: llm-cluster-8081
+        modelPath: /usr/share/ollama/.ollama/models/blobs/sha256-4824460d29f2058aaf6e1118a63a7a197a09bed509f0e7d4e2efb1ee273b447d
+        host: 0.0.0.0
+        port: 8081
+        splitMode: layer
+        gpuLayers: 99
+        contextSize: 8192
+        flashAttention: 'on'
+        cacheTypeK: q8_0
+        cacheTypeV: q8_0
+        nodes:
+          - nodeId: node-local
+            tensorSplit: 0.33
+          - nodeId: node-ameno
+            tensorSplit: 0.67
+        extraArgs: []
+
+    PreviewCommandResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - command
+        - args
+      properties:
+        command:
+          type: string
+          description: Human-readable formatted command line preview.
+        args:
+          type: array
+          minItems: 1
+          description: Exact argv array passed to exec without shell interpolation.
+          items:
+            type: string
+      example:
+        command: >-
+          llama-server -m /usr/share/ollama/.ollama/models/blobs/sha256-4824460d29f2058aaf6e1118a63a7a197a09bed509f0e7d4e2efb1ee273b447d
+          --rpc ameno.edv.uniovi.es:50052 -ngl 99 -sm layer -ts 0.33,0.67
+          -c 8192 -fa on -ctk q8_0 -ctv q8_0 --host 0.0.0.0 --port 8081
+        args:
+          - llama-server
+          - -m
+          - /usr/share/ollama/.ollama/models/blobs/sha256-4824460d29f2058aaf6e1118a63a7a197a09bed509f0e7d4e2efb1ee273b447d
+          - --rpc
+          - ameno.edv.uniovi.es:50052
+          - -ngl
+          - '99'
+          - -sm
+          - layer
+          - -ts
+          - 0.33,0.67
+          - -c
+          - '8192'
+          - -fa
+          - 'on'
+          - -ctk
+          - q8_0
+          - -ctv
+          - q8_0
+          - --host
+          - 0.0.0.0
+          - --port
+          - '8081'
+
+    DeploymentStatus:
+      type: string
+      enum:
+        - starting
+        - loading_model
+        - running
+        - stopping
+        - stopped
+        - error
+
+    Deployment:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - status
+        - pid
+        - endpointUrl
+        - command
+        - args
+        - config
+        - createdAt
+        - startedAt
+        - stoppedAt
+        - errorMessage
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        status:
+          $ref: '#/components/schemas/DeploymentStatus'
+        pid:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+        endpointUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+        command:
+          type: string
+        args:
+          type: array
+          items:
+            type: string
+        config:
+          $ref: '#/components/schemas/CreateDeploymentRequest'
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        stoppedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        errorMessage:
+          type:
+            - string
+            - 'null'
+      example:
+        id: dep-01
+        name: llm-cluster-8081
+        status: loading_model
+        pid: 21940
+        endpointUrl: http://0.0.0.0:8081
+        command: >-
+          llama-server -m /usr/share/ollama/.ollama/models/blobs/sha256-4824460d29f2058aaf6e1118a63a7a197a09bed509f0e7d4e2efb1ee273b447d
+          --rpc ameno.edv.uniovi.es:50052 -ngl 99 -sm layer -ts 0.33,0.67
+          -c 8192 -fa on -ctk q8_0 -ctv q8_0 --host 0.0.0.0 --port 8081
+        args:
+          - llama-server
+          - -m
+          - /usr/share/ollama/.ollama/models/blobs/sha256-4824460d29f2058aaf6e1118a63a7a197a09bed509f0e7d4e2efb1ee273b447d
+          - --rpc
+          - ameno.edv.uniovi.es:50052
+          - -ngl
+          - '99'
+          - -sm
+          - layer
+          - -ts
+          - 0.33,0.67
+          - -c
+          - '8192'
+          - -fa
+          - 'on'
+          - -ctk
+          - q8_0
+          - -ctv
+          - q8_0
+          - --host
+          - 0.0.0.0
+          - --port
+          - '8081'
+        config:
+          name: llm-cluster-8081
+          modelPath: /usr/share/ollama/.ollama/models/blobs/sha256-4824460d29f2058aaf6e1118a63a7a197a09bed509f0e7d4e2efb1ee273b447d
+          host: 0.0.0.0
+          port: 8081
+          splitMode: layer
+          gpuLayers: 99
+          contextSize: 8192
+          flashAttention: 'on'
+          cacheTypeK: q8_0
+          cacheTypeV: q8_0
+          nodes:
+            - nodeId: node-local
+              tensorSplit: 0.33
+            - nodeId: node-ameno
+              tensorSplit: 0.67
+          extraArgs: []
+        createdAt: '2026-12-18T18:15:00Z'
+        startedAt: '2026-12-18T18:15:01Z'
+        stoppedAt: null
+        errorMessage: null
+
+    PresetInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - config
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type:
+            - string
+            - 'null'
+        config:
+          $ref: '#/components/schemas/CreateDeploymentRequest'
+      example:
+        name: Llama 3.3 70B Dual-Node Q8 KV
+        description: Balanced 33/67 split across local GPU and ameno.edv.uniovi.es
+        config:
+          name: llm-cluster-8081
+          modelPath: /usr/share/ollama/.ollama/models/blobs/sha256-4824460d29f2058aaf6e1118a63a7a197a09bed509f0e7d4e2efb1ee273b447d
+          host: 0.0.0.0
+          port: 8081
+          splitMode: layer
+          gpuLayers: 99
+          contextSize: 8192
+          flashAttention: 'on'
+          cacheTypeK: q8_0
+          cacheTypeV: q8_0
+          nodes:
+            - nodeId: node-local
+              tensorSplit: 0.33
+            - nodeId: node-ameno
+              tensorSplit: 0.67
+          extraArgs: []
+
+    Preset:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - config
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        description:
+          type:
+            - string
+            - 'null'
+        config:
+          $ref: '#/components/schemas/CreateDeploymentRequest'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      example:
+        id: preset-01
+        name: Llama 3.3 70B Dual-Node Q8 KV
+        description: Balanced 33/67 split across local GPU and ameno.edv.uniovi.es
+        config:
+          name: llm-cluster-8081
+          modelPath: /usr/share/ollama/.ollama/models/blobs/sha256-4824460d29f2058aaf6e1118a63a7a197a09bed509f0e7d4e2efb1ee273b447d
+          host: 0.0.0.0
+          port: 8081
+          splitMode: layer
+          gpuLayers: 99
+          contextSize: 8192
+          flashAttention: 'on'
+          cacheTypeK: q8_0
+          cacheTypeV: q8_0
+          nodes:
+            - nodeId: node-local
+              tensorSplit: 0.33
+            - nodeId: node-ameno
+              tensorSplit: 0.67
+          extraArgs: []
+        createdAt: '2026-12-18T18:00:00Z'
+        updatedAt: '2026-12-18T18:00:00Z'
+
+    NodeMetricsEvent:
+      type: object
+      additionalProperties: false
+      required:
+        - nodeId
+        - status
+        - timestamp
+        - gpus
+      properties:
+        nodeId:
+          type: string
+          minLength: 1
+        status:
+          $ref: '#/components/schemas/NodeConnectivityStatus'
+        timestamp:
+          type: string
+          format: date-time
+        gpus:
+          type: array
+          items:
+            $ref: '#/components/schemas/GpuTelemetry'
+      example:
+        nodeId: node-ameno
+        status: online
+        timestamp: '2026-12-18T18:20:00Z'
+        gpus:
+          - index: 0
+            name: NVIDIA RTX 4090
+            vramTotalMb: 24576
+            vramUsedMb: 12400
+            vramFreeMb: 12176
+            temperatureC: 58
+            utilizationPct: 42
+
+    NodeRpcStatusEvent:
+      type: object
+      additionalProperties: false
+      required:
+        - nodeId
+        - timestamp
+        - rpc
+      properties:
+        nodeId:
+          type: string
+          minLength: 1
+        timestamp:
+          type: string
+          format: date-time
+        rpc:
+          $ref: '#/components/schemas/RpcStatus'
+      example:
+        nodeId: node-ameno
+        timestamp: '2026-12-18T18:20:01Z'
+        rpc:
+          status: running
+          pid: 14821
+          startedAt: '2026-12-18T18:10:00Z'
+
+    DeploymentStatusEvent:
+      type: object
+      additionalProperties: false
+      required:
+        - deploymentId
+        - status
+        - pid
+        - timestamp
+        - errorMessage
+      properties:
+        deploymentId:
+          type: string
+          minLength: 1
+        status:
+          $ref: '#/components/schemas/DeploymentStatus'
+        pid:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+        timestamp:
+          type: string
+          format: date-time
+        errorMessage:
+          type:
+            - string
+            - 'null'
+      example:
+        deploymentId: dep-01
+        status: running
+        pid: 21940
+        timestamp: '2026-12-18T18:20:02Z'
+        errorMessage: null
+
+    ClusterEventPayload:
+      oneOf:
+        - $ref: '#/components/schemas/NodeMetricsEvent'
+        - $ref: '#/components/schemas/NodeRpcStatusEvent'
+        - $ref: '#/components/schemas/DeploymentStatusEvent'
+
+  responses:
+    BadRequest:
+      description: Validation error or malformed request payload.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: One or more request fields are invalid.
+              details:
+                field: port
+                reason: must be between 1 and 65535
+
+    NotFound:
+      description: Requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: RESOURCE_NOT_FOUND
+              message: The requested resource does not exist.
+              details:
+                id: node-ameno
+
+    Conflict:
+      description: Conflict with existing resource or cluster state.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: PORT_IN_USE
+              message: El puerto 8081 ya esta ocupado por otro despliegue activo.
+              details:
+                port: 8081
+                deploymentId: dep-01
+
+    BadGateway:
+      description: Target GPU node agent is unreachable or returned an invalid response.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: AGENT_UNREACHABLE
+              message: Could not reach GPU node agent at ameno.edv.uniovi.es:9090.
+              details:
+                nodeId: node-ameno
+                host: ameno.edv.uniovi.es
+                agentPort: 9090
+
+    InternalServerError:
+      description: Unexpected internal server error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: INTERNAL_ERROR
+              message: An unexpected internal error occurred.
+              details: {}
