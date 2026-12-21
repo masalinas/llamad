@@ -217,20 +217,20 @@ openspec validate --specs
 | **Seguridad en ejecución** | ⚠️ Riesgo si se usa shell | ✅ `create_subprocess_exec` sin shell + allowlist `modelPath` + Bearer token |
 
 ## Some captures
+Node Design
+![Node Design](./llamad-portal/images/node_design.png)
+
+Cluster Design
+![Cluster Design](./llamad-portal/images/cluster_design.png)
+
+Model
+![Models](./llamad-portal/images/models.png)
+
 Deployment
 ![Deployment](./llamad-portal/images/deployment.png)
 
 Deployment Design
 ![Deployment Design](./llamad-portal/images/deployment_design.png)
 
-Model
-![Models](./llamad-portal/images/models.png)
-
-Node Design
-![Node Design](./llamad-portal/images/node_design.png)
-
 Cluster Deployment
 ![Cluster Desployment](./llamad-portal/images/cluster_deployment.png)
-
-Cluster Design
-![Cluster Design](./llamad-portal/images/cluster_design.png)
