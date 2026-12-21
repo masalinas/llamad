@@ -215,3 +215,22 @@ openspec validate --specs
 | **Telemetría real de VRAM / Temp / Carga** | ❌ No disponible en nodos remotos | ✅ En vivo vía `pynvml` / `nvidia-smi` + SSE `node.metrics` |
 | **Arrancar/reiniciar `rpc-server` desde la web** | ❌ Requiere SSH manual en cada nodo | ✅ Control directo autenticado (`POST /agent/v1/rpc/*`) |
 | **Seguridad en ejecución** | ⚠️ Riesgo si se usa shell | ✅ `create_subprocess_exec` sin shell + allowlist `modelPath` + Bearer token |
+
+## Some captures
+Deployment
+![Deployment](./llamad-portal/images/deployment.png)
+
+Deployment Design
+![Deployment Design](./llamad-portal/images/deployment_design.png)
+
+Model
+![Models](./llamad-portal/images/models.png)
+
+Node Design
+![Node Design](./llamad-portal/images/node_design.png)
+
+Cluster Deployment
+![Cluster Desployment](./llamad-portal/images/cluster_deployment.png)
+
+Cluster Design
+![Cluster Design](./llamad-portal/images/cluster_design.png)
