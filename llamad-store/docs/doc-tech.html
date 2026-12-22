@@ -365,7 +365,7 @@
       across NVIDIA Linux GPU clusters. Built under strict <strong>Contract-First</strong> and
       <strong>Spec-Driven Development (SDD)</strong> governance via OpenSpec, it separates centralized specifications,
       OpenAPI contracts, and documentation (<code>llamad-store</code>) from clean implementation repositories
-      (<code>llamad-backend</code> and <code>llamad-portal</code>).
+      (<code>llamad-server</code> and <code>llamad-portal</code>).
     </p>
     <p>
       The backend ships as a single Python 3.11+ / FastAPI package exposing two CLI entrypoints:
@@ -380,7 +380,7 @@
   <div class="meta-grid">
     <div>
       <div class="meta-label">Multi-Repo Organization</div>
-      <div class="meta-value">llamad-store • llamad-backend • llamad-portal</div>
+      <div class="meta-value">llamad-store • llamad-server • llamad-portal</div>
     </div>
     <div>
       <div class="meta-label">Architectural Pattern</div>
@@ -415,13 +415,13 @@
 <div class="toc-item toc-l2"><a href="#sec-1-3"><span class="toc-label">1.3 Repository Responsibility Matrix</span><span class="toc-dots"></span><span class="toc-num">4</span></a></div>
 <div class="toc-item toc-l1"><a href="#sec-2"><span class="toc-label">2. Project Folder Tree</span><span class="toc-dots"></span><span class="toc-num">5</span></a></div>
 <div class="toc-item toc-l2"><a href="#sec-2-1"><span class="toc-label">2.1 Repository llamad-store (OpenSpec Governance, Contracts &amp; Docs)</span><span class="toc-dots"></span><span class="toc-num">5</span></a></div>
-<div class="toc-item toc-l2"><a href="#sec-2-2"><span class="toc-label">2.2 Repository llamad-backend (Coordinator &amp; NVIDIA GPU Agent)</span><span class="toc-dots"></span><span class="toc-num">5</span></a></div>
+<div class="toc-item toc-l2"><a href="#sec-2-2"><span class="toc-label">2.2 Repository llamad-server (Coordinator &amp; NVIDIA GPU Agent)</span><span class="toc-dots"></span><span class="toc-num">5</span></a></div>
 <div class="toc-item toc-l2"><a href="#sec-2-3"><span class="toc-label">2.3 Repository llamad-portal (React 19 Web Operator Portal)</span><span class="toc-dots"></span><span class="toc-num">6</span></a></div>
 <div class="toc-item toc-l1"><a href="#sec-3"><span class="toc-label">3. Spec-Driven Governance &amp; Agentic Workflow (OpenSpec)</span><span class="toc-dots"></span><span class="toc-num">7</span></a></div>
 <div class="toc-item toc-l2"><a href="#sec-3-1"><span class="toc-label">3.1 Centralized Store vs. Implementation Repositories</span><span class="toc-dots"></span><span class="toc-num">7</span></a></div>
 <div class="toc-item toc-l2"><a href="#sec-3-2"><span class="toc-label">3.2 Four-Phase Agentic Change Lifecycle</span><span class="toc-dots"></span><span class="toc-num">7</span></a></div>
 <div class="toc-item toc-l2"><a href="#sec-3-3"><span class="toc-label">3.3 Master Specifications &amp; Archived Changes</span><span class="toc-dots"></span><span class="toc-num">7</span></a></div>
-<div class="toc-item toc-l1"><a href="#sec-4"><span class="toc-label">4. Contracts, Persistence &amp; Backend Design (llamad-backend)</span><span class="toc-dots"></span><span class="toc-num">8</span></a></div>
+<div class="toc-item toc-l1"><a href="#sec-4"><span class="toc-label">4. Contracts, Persistence &amp; Backend Design (llamad-server)</span><span class="toc-dots"></span><span class="toc-num">8</span></a></div>
 <div class="toc-item toc-l2"><a href="#sec-4-1"><span class="toc-label">4.1 Public Coordinator REST &amp; SSE Contract (/api/v1)</span><span class="toc-dots"></span><span class="toc-num">8</span></a></div>
 <div class="toc-item toc-l2"><a href="#sec-4-2"><span class="toc-label">4.2 Internal GPU Node Agent Contract (/agent/v1)</span><span class="toc-dots"></span><span class="toc-num">8</span></a></div>
 <div class="toc-item toc-l2"><a href="#sec-4-3"><span class="toc-label">4.3 SQLite Schema, Startup Reconciliation &amp; Execution Security</span><span class="toc-dots"></span><span class="toc-num">9</span></a></div>
@@ -433,7 +433,7 @@
 <div class="toc-item toc-l2"><a href="#sec-6-1"><span class="toc-label">6.1 Typed API Layer, SSE Hooks &amp; Vite Development Proxy</span><span class="toc-dots"></span><span class="toc-num">11</span></a></div>
 <div class="toc-item toc-l2"><a href="#sec-6-2"><span class="toc-label">6.2 Four Primary Views &amp; Progressive Deployment Modal</span><span class="toc-dots"></span><span class="toc-num">11</span></a></div>
 <div class="toc-item toc-l1"><a href="#sec-7"><span class="toc-label">7. Tech Stack &amp; Complete Dependencies Matrix</span><span class="toc-dots"></span><span class="toc-num">12</span></a></div>
-<div class="toc-item toc-l2"><a href="#sec-7-1"><span class="toc-label">7.1 Backend Dependencies (llamad-backend)</span><span class="toc-dots"></span><span class="toc-num">12</span></a></div>
+<div class="toc-item toc-l2"><a href="#sec-7-1"><span class="toc-label">7.1 Backend Dependencies (llamad-server)</span><span class="toc-dots"></span><span class="toc-num">12</span></a></div>
 <div class="toc-item toc-l2"><a href="#sec-7-2"><span class="toc-label">7.2 Frontend Dependencies (llamad-portal)</span><span class="toc-dots"></span><span class="toc-num">12</span></a></div>
 <div class="toc-item toc-l2"><a href="#sec-7-3"><span class="toc-label">7.3 Runtime Requirements &amp; Verified Quality Suites</span><span class="toc-dots"></span><span class="toc-num">12</span></a></div>
 <div class="toc-item toc-l1"><a href="#sec-8"><span class="toc-label">8. Local Startup Guide, Verification &amp; PDF Regeneration</span><span class="toc-dots"></span><span class="toc-num">14</span></a></div>
@@ -463,7 +463,7 @@
     principles to keep specifications, backend execution, and frontend UX tightly aligned:
   </p>
   <ul>
-    <li><strong>Contract-First &amp; Spec-Driven Governance:</strong> <code>llamad-store/contracts/openapi.yaml</code> defines all 24 public REST/SSE operations under <code>/api/v1/*</code>, validated against Pydantic v2 schemas in <code>llamad-backend</code> and TypeScript types in <code>llamad-portal</code>.</li>
+    <li><strong>Contract-First &amp; Spec-Driven Governance:</strong> <code>llamad-store/contracts/openapi.yaml</code> defines all 24 public REST/SSE operations under <code>/api/v1/*</code>, validated against Pydantic v2 schemas in <code>llamad-server</code> and TypeScript types in <code>llamad-portal</code>.</li>
     <li><strong>Three-Piece Cluster Topology (Coordinator + GPU Agent + Portal):</strong> Browsers cannot spawn local binaries or read Ollama blobs, and <code>rpc-server</code> alone does not expose continuous GPU telemetry. Placing a lightweight FastAPI agent on each NVIDIA host unlocks live VRAM/temperature/utilization metrics and remote <code>rpc-server</code> lifecycle control.</li>
     <li><strong>In-Process Local Node Optimization:</strong> When a registered node sets <code>isLocal: true</code>, the coordinator reuses the exact same <code>RpcServerManager</code> and NVIDIA telemetry collector in-process, avoiding a redundant daemon on the coordinator host.</li>
     <li><strong>Zero-Shell Execution &amp; Allowlist Security:</strong> Both <code>llama-server</code> and <code>rpc-server</code> are spawned strictly with <code>asyncio.create_subprocess_exec(*argv)</code>. Model paths are resolved via <code>Path.resolve()</code> against <code>OLLAMA_MODELS_DIR</code> and <code>GGUF_MODELS_DIRS</code>, and agents never accept executable paths over HTTP.</li>
@@ -597,7 +597,7 @@
         <td>No runtime application code.</td>
       </tr>
       <tr>
-        <td><code>llamad-backend</code></td>
+        <td><code>llamad-server</code></td>
         <td><code>src/llamad/{agent,coordinator,runtime,schemas}</code>, <code>pyproject.toml</code>, <code>tests/</code></td>
         <td>Single Python/FastAPI package with two entrypoints: cluster coordinator (<code>/api/v1</code>, SQLite, model scan, <code>llama-server</code>) and NVIDIA GPU agent (<code>/agent/v1</code>, <code>rpc-server</code>).</td>
         <td>Coordinator <code>:8080</code><br/>Agent <code>:9090</code><br/>RPC <code>:50052</code></td>
@@ -639,8 +639,8 @@
         │   └── cluster-web-portal/spec.md
         └── changes/archive/               <span class="cm"># 2026-12-18-{rest-api-contract, backend-fastapi, frontend-portal}</span></pre>
 
-  <h2 id="sec-2-2">2.2 Repository llamad-backend (Coordinator &amp; NVIDIA GPU Agent)</h2>
-  <pre class="dark-code">llamad-backend/
+  <h2 id="sec-2-2">2.2 Repository llamad-server (Coordinator &amp; NVIDIA GPU Agent)</h2>
+  <pre class="dark-code">llamad-server/
 ├── pyproject.toml                         <span class="cm"># Hatchling package; scripts: llamad-coordinator, llamad-agent, llamad</span>
 ├── README.md                              <span class="cm"># Setup, env vars, and uvicorn startup commands</span>
 ├── src/llamad/
@@ -688,7 +688,7 @@
   <p>
     All planning artifacts (<code>proposal.md</code>, delta <code>specs/</code>, <code>design.md</code>,
     <code>tasks.md</code>) and master specifications reside in <code>llamad-store/openspec/</code>, while
-    <code>llamad-backend</code> and <code>llamad-portal</code> remain clean, spec-free execution repositories.
+    <code>llamad-server</code> and <code>llamad-portal</code> remain clean, spec-free execution repositories.
     This guarantees that every feature begins with an explicit contract and testable acceptance scenarios before
     a single line of application code is written.
   </p>
@@ -775,7 +775,7 @@
 <!-- ==================== SECTION 4 ==================== -->
 <section id="sec-4" class="section-start">
   <div class="section-banner">
-    <h1>4. Contracts, Persistence &amp; Backend Design (llamad-backend)</h1>
+    <h1>4. Contracts, Persistence &amp; Backend Design (llamad-server)</h1>
     <p>OpenAPI 3.1.0 public endpoints, authenticated internal agent API, SQLite persistence, and security guardrails.</p>
   </div>
 
@@ -1035,14 +1035,14 @@
     <p>Exact runtime libraries, build tooling, testing frameworks, and verified quality status across the platform.</p>
   </div>
 
-  <h2 id="sec-7-1">7.1 Backend Dependencies (llamad-backend)</h2>
+  <h2 id="sec-7-1">7.1 Backend Dependencies (llamad-server)</h2>
   <table>
     <thead>
       <tr>
         <th style="width:28%">Package</th>
         <th style="width:16%">Version</th>
         <th style="width:14%">Scope</th>
-        <th style="width:42%">Role in llamad-backend</th>
+        <th style="width:42%">Role in llamad-server</th>
       </tr>
     </thead>
     <tbody>
@@ -1210,11 +1210,11 @@
 
   <h2 id="sec-8-2">8.2 Starting GPU Agents, Coordinator &amp; Web Portal</h2>
   <pre class="dark-code"><span class="cm"># Terminal 1 (on each remote NVIDIA GPU node, e.g. ameno.edv.uniovi.es)</span>
-cd llamad-backend &amp;&amp; uv sync
+cd llamad-server &amp;&amp; uv sync
 AGENT_TOKEN="cluster-secret" RPC_SERVER_BIN="/path/to/build/bin/rpc-server" uv run llamad-agent --host 0.0.0.0 --port 9090
 
 <span class="cm"># Terminal 2 (on the coordinator host — http://localhost:8080)</span>
-cd llamad-backend &amp;&amp; uv sync --extra dev
+cd llamad-server &amp;&amp; uv sync --extra dev
 AGENT_TOKEN="cluster-secret" LLAMA_SERVER_BIN="/path/to/build/bin/llama-server" RPC_SERVER_BIN="/path/to/build/bin/rpc-server" OLLAMA_MODELS_DIR="/usr/share/ollama/.ollama/models" GGUF_MODELS_DIRS="/data/gguf" uv run llamad-coordinator --host 0.0.0.0 --port 8080
 
 <span class="cm"># Terminal 3 (Web Operator Portal — http://localhost:5173, proxies /api → :8080)</span>
@@ -1230,7 +1230,7 @@ curl -s -X POST http://localhost:8080/api/v1/models/scan
 curl -N http://localhost:8080/api/v1/events
 
 <span class="cm"># 3. Run full automated verification across all three repositories</span>
-uv --directory llamad-backend run pytest -v
+uv --directory llamad-server run pytest -v
 npm --prefix llamad-portal test &amp;&amp; npm --prefix llamad-portal run build
 openspec validate --specs</pre>
 

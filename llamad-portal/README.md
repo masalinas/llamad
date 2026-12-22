@@ -1,11 +1,11 @@
 # llamad-portal
 
-Portal web en React + TypeScript + Vite + Tailwind CSS para operar un clúster GPU distribuido (`llama-server` + `rpc-server`) sobre el contrato REST/SSE de `llamad-backend` (`/api/v1/*`).
+Portal web en React + TypeScript + Vite + Tailwind CSS para operar un clúster GPU distribuido (`llama-server` + `rpc-server`) sobre el contrato REST/SSE de `llamad-server` (`/api/v1/*`).
 
 ## Requisitos
 
 - Node.js >= 20
-- `llamad-backend` ejecutándose en `http://localhost:8080` (o configurado vía `VITE_API_BASE_URL`)
+- `llamad-server` ejecutándose en `http://localhost:8080` (o configurado vía `VITE_API_BASE_URL`)
 
 ## Instalación
 

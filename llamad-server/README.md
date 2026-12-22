@@ -1,4 +1,4 @@
-# llamad-backend
+# llamad-server
 
 Backend en Python + FastAPI para gestionar un clúster GPU distribuido (NVIDIA Linux) con `rpc-server` y `llama-server`. Implementa el contrato público `/api/v1/*` + SSE (`contracts/openapi.yaml`) y el contrato interno `/agent/v1/*` entre el coordinador y los agentes de nodos GPU.
 

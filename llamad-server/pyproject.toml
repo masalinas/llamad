@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "llamad-backend"
+name = "llamad-server"
 version = "0.1.0"
 description = "FastAPI coordinator and NVIDIA GPU node agent for distributed llama-server / rpc-server clusters"
 readme = "README.md"
