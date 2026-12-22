@@ -1,4 +1,4 @@
-# Llamad: Gestión de Clúster GPU Distribuido para `llama-server` y `rpc-server`
+# Llamad: Distributed GPU Cluster Manager for `llama-server` and `rpc-server`
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
@@ -6,35 +6,36 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1.0-6BA539?logo=openapiinitiative&logoColor=white)](./llamad-store/contracts/openapi.yaml)
 [![NVIDIA](https://img.shields.io/badge/GPU-NVIDIA%20Linux-76B900?logo=nvidia&logoColor=white)](https://developer.nvidia.com/)
+[![Docker](https://img.shields.io/badge/Docker-CUDA%20%2B%20Compose-2496ED?logo=docker&logoColor=white)](./llamad-store/deploy/compose.yaml)
 
-> **Plano de Control Distribuido:** Orquestación web, telemetría GPU en tiempo real y gestión del ciclo de vida de `rpc-server` y `llama-server` sobre un clúster de nodos NVIDIA Linux, diseñado bajo especificación OpenAPI 3.1 y OpenSpec.
-
----
-
-## 🎯 Propósito del Proyecto
-
-Desplegar modelos LLM grandes (como modelos de 70B cuantizados) repartiendo capas entre varias máquinas con GPUs NVIDIA mediante `llama.cpp` (`rpc-server` + `llama-server`) suele requerir invocar manualmente comandos largos y propensos a error (`-m`, `--rpc`, `-ngl`, `-sm`, `-ts`, `-c`, `-fa`, `-ctk`, `-ctv`, `--host`, `--port`) y sin visibilidad centralizada de la VRAM disponible en cada nodo.
-
-**Llamad** resuelve este problema desacoplando la plataforma en tres piezas claras:
-
-1. **Contrato Formal como Fuente de Verdad (`llamad-store`):** Especificación OpenAPI 3.1.0 (`/api/v1/*` + SSE) en `contracts/openapi.yaml` y capacidades durables en OpenSpec (`cluster-rest-api`, `gpu-node-agent`, `cluster-web-portal`).
-2. **Coordinador + Agente GPU en Python/FastAPI (`llamad-backend`):** Un único paquete Python con dos entrypoints (`llamad-coordinator` y `llamad-agent`) que gestiona subprocesos sin shell (`asyncio.create_subprocess_exec`), sondea `/health` de `llama-server`, resuelve manifests/blobs de Ollama y archivos `.gguf`, persiste estado en SQLite y recopila telemetría NVIDIA (`pynvml` con fallback a `nvidia-smi`).
-3. **Portal Web Técnico (`llamad-portal`):** SPA en React + TypeScript + Vite + Tailwind CSS con cuatro vistas (**Nodos GPU**, **Despliegues**, **Modelos**, **Presets**), reparto visual de `tensorSplit` (`-ts`) con sliders proporcionales, vista previa del comando en vivo y consolas de logs en tiempo real vía SSE.
+> **Distributed Control Plane:** Web orchestration, real-time GPU telemetry, and lifecycle management for `rpc-server` and `llama-server` across a cluster of NVIDIA Linux nodes, designed under OpenAPI 3.1 and OpenSpec governance and delivered as self-contained Docker images.
 
 ---
 
-## 🏗️ Diagrama de Arquitectura y Topología
+## 🎯 Project Purpose
+
+Deploying large LLMs (such as quantized 70B models) by splitting layers across multiple NVIDIA GPU hosts with `llama.cpp` (`rpc-server` + `llama-server`) usually requires running long, error-prone CLI commands (`-m`, `--rpc`, `-ngl`, `-sm`, `-ts`, `-c`, `-fa`, `-ctk`, `-ctv`, `--host`, `--port`) with no centralized visibility into available VRAM per node.
+
+**Llamad** solves this by decoupling the platform into three repositories:
+
+1. **Formal Contract & Governance Store (`llamad-store`):** Authoritative OpenAPI 3.1.0 specification (`/api/v1/*` + SSE) in `contracts/openapi.yaml`, durable OpenSpec capabilities (`cluster-rest-api`, `gpu-node-agent`, `cluster-web-portal`, `container-delivery`), profile-based Docker Compose bundle (`deploy/`), and technical PDF documentation (`docs/doc-tech.pdf`).
+2. **Coordinator + GPU Agent in Python/FastAPI (`llamad-server`):** A single Python package and self-contained multi-CUDA Docker image with two entrypoints (`llamad-coordinator` and `llamad-agent`) that manages shell-free subprocesses (`asyncio.create_subprocess_exec`), polls `llama-server`'s `/health`, resolves Ollama manifests/blobs and `.gguf` files, persists state in SQLite, and collects NVIDIA telemetry (`pynvml` with `nvidia-smi` fallback).
+3. **Web Operator Portal (`llamad-portal`):** React + TypeScript + Vite + Tailwind CSS SPA (packaged behind Nginx with unbuffered SSE proxying) with four views (**GPU Nodes**, **Deployments**, **Models**, **Presets**), proportional `tensorSplit` (`-ts`) sliders, live command preview, and real-time SSE log drawers.
+
+---
+
+## 🏗️ Architecture & Topology Diagram
 
 ```text
-                                 NAVEGADOR / OPERADOR
+                                 BROWSER / OPERATOR
                                           |
-                                  HTTP (:5173 dev)
+                                  HTTP (:5173)
                                           v
                   +-----------------------------------------------+
-                  |            llamad-portal (React SPA)          |
-                  |  * Nodos GPU    * Despliegues                 |
-                  |  * Modelos      * Presets                     |
-                  |  * Modal Progresivo + Preview + LogDrawer SSE |
+                  |     llamad-portal (React SPA / Nginx SSE)     |
+                  |  * GPU Nodes    * Deployments                 |
+                  |  * Models       * Presets                     |
+                  |  * Progressive Modal + Preview + SSE Logs     |
                   +-----------------------+-----------------------+
                                           |
                        REST /api/v1/*  +  SSE (/api/v1/events, /logs)
@@ -44,115 +45,152 @@ Desplegar modelos LLM grandes (como modelos de 70B cuantizados) repartiendo capa
 |                                                                                   |
 |  +-----------------------+  +-----------------------+  +-----------------------+  |
 |  | DeploymentManager     |  | ModelCatalog          |  | ClusterEventHub (SSE) |  |
-|  | - argv exec sin shell |  | - Ollama manifests    |  | - node.metrics        |  |
+|  | - no-shell argv exec  |  | - Ollama manifests    |  | - node.metrics        |  |
 |  | - 409 PORT_IN_USE     |  | - .gguf allowlist     |  | - node.rpc_status     |  |
 |  | - /health polling     |  |                       |  | - deployment.status   |  |
 |  +-----------+-----------+  +-----------+-----------+  +-----------+-----------+  |
 |              |                          |                          |              |
 |              v                          v                          |              |
 |  +-----------------------+  +-----------------------+              |              |
-|  | Proceso llama-server  |  | Disco local / Ollama  |              |              |
+|  | llama-server process  |  | Local disk / Ollama   |              |              |
 |  | --host 0.0.0.0:8081   |  | blobs/sha256-...      |              |              |
 |  +-----------+-----------+  +-----------------------+              |              |
 |              |                                                     |              |
-|              |  Nodo local (isLocal=true): en-proceso              |              |
+|              |  Local node (isLocal=true): in-process              |              |
 +--------------+-----------------------------------------------------+--------------+
                |                                                     |
           RPC TCP (:50052)                           HTTP + SSE (/agent/v1/*)
                |                                     Authorization: Bearer <TOKEN>
                v                                                     v
 +-----------------------------------------------------------------------------------+
-|                NODO GPU REMOTO (p.ej. ameno.edv.uniovi.es)                        |
+|                REMOTE GPU NODE (e.g. ameno.edv.uniovi.es)                         |
 |                                                                                   |
 |  +----------------------------------+    +-------------------------------------+  |
-|  | llamad-agent (FastAPI :9090)     |    | Proceso rpc-server (:50052)         |  |
-|  | - GET  /agent/v1/status          |--->| - Arranque/parada controlada        |  |
-|  | - POST /agent/v1/rpc/{start|...} |    | - Binario fijado por env local      |  |
-|  | - GET  /agent/v1/rpc/logs (SSE)  |    | - Ring buffer + logs stdout/stderr  |  |
-|  | - Telemetria: pynvml / nvidia-smi|    +-------------------------------------+  |
+|  | llamad-agent (FastAPI :9090)     |    | rpc-server process (:50052)         |  |
+|  | - GET  /agent/v1/status          |--->| - Controlled start/stop/restart     |  |
+|  | - POST /agent/v1/rpc/{start|...} |    | - Binary pinned by local env var    |  |
+|  | - GET  /agent/v1/rpc/logs (SSE)  |    | - Ring buffer + stdout/stderr logs  |  |
+|  | - Telemetry: pynvml / nvidia-smi |    +-------------------------------------+  |
 |  +----------------------------------+                                             |
 +-----------------------------------------------------------------------------------+
 ```
 
 ---
 
-## 📂 Estructura del Workspace
+## 📂 Workspace Layout
 
 ```text
 llamad/
-├── README.md                              # Esta guía raíz del proyecto
-├── llamad-store/                          # Fuente de verdad: contratos y OpenSpec
+├── README.md                              # Root multi-repo guide
+├── llamad-store/                          # Source of truth: contracts, specs, deploy, docs
 │   ├── contracts/
-│   │   └── openapi.yaml                   # Contrato formal OpenAPI 3.1.0 (/api/v1 + SSE)
+│   │   └── openapi.yaml                   # Authoritative OpenAPI 3.1.0 contract (/api/v1 + SSE)
+│   ├── deploy/
+│   │   ├── compose.yaml                   # Host-networked Compose (`coordinator` & `agent` profiles)
+│   │   ├── .env.example                   # Environment template for Docker deployment
+│   │   ├── publish.sh                     # Local Docker Hub build/push script (with --auto)
+│   │   └── README.md                      # Docker publishing & deployment guide
+│   ├── docs/
+│   │   ├── generate_tech_pdf.py           # Deterministic two-pass technical PDF generator
+│   │   └── doc-tech.pdf                   # Generated A4 technical architecture manual
 │   └── openspec/
-│       ├── specs/                         # Especificaciones durables (3 capacidades)
+│       ├── specs/                         # Durable master specifications (4 capabilities)
 │       │   ├── cluster-rest-api/spec.md
 │       │   ├── gpu-node-agent/spec.md
-│       │   └── cluster-web-portal/spec.md
-│       └── changes/archive/               # Historial de changes archivados
-├── llamad-backend/                        # Paquete Python + FastAPI (coordinador y agente)
+│       │   ├── cluster-web-portal/spec.md
+│       │   └── container-delivery/spec.md
+│       └── changes/archive/               # Archived change history
+├── llamad-server/                         # Python + FastAPI package (coordinator & GPU agent)
+│   ├── Dockerfile                         # Self-contained multi-CUDA + llama.cpp + Python image
+│   ├── build.sh                           # Auto-detects host CUDA & GPU compute_cap via nvidia-smi
+│   ├── .github/workflows/docker-publish.yml
 │   ├── pyproject.toml
 │   ├── src/llamad/
-│   │   ├── cli.py                         # Entrypoints llamad-coordinator y llamad-agent
-│   │   ├── config.py                      # Variables de entorno (pydantic-settings)
-│   │   ├── schemas/                       # Modelos Pydantic v2 alineados a OpenAPI
-│   │   ├── runtime/                       # Subprocesos, ring buffer, rpc-server, pynvml/nvidia-smi
-│   │   ├── agent/                         # FastAPI /agent/v1/* + auth Bearer
+│   │   ├── cli.py                         # Entrypoints: llamad, llamad-coordinator, llamad-agent
+│   │   ├── config.py                      # Environment configuration (pydantic-settings)
+│   │   ├── schemas/                       # Strict Pydantic v2 models aligned to OpenAPI
+│   │   ├── runtime/                       # Subprocesses, ring buffer, rpc-server, pynvml/nvidia-smi
+│   │   ├── agent/                         # FastAPI /agent/v1/* + Bearer token auth
 │   │   └── coordinator/                   # FastAPI /api/v1/*, SQLite, scanner, deployments, SSE
-│   └── tests/                             # Suite pytest (unitarios + E2E coordinador/agente)
-└── llamad-portal/                         # SPA React + TypeScript + Vite + Tailwind CSS
+│   └── tests/                             # Pytest suite (unit + coordinator/agent E2E)
+└── llamad-portal/                         # React + TypeScript + Vite + Tailwind CSS SPA
+    ├── Dockerfile                         # Multi-stage Node 22 -> Nginx 1.27 Alpine image
+    ├── nginx.conf.template                # SPA fallback + unbuffered /api/* SSE proxy
+    ├── .github/workflows/docker-publish.yml
     ├── package.json
-    ├── vite.config.ts                     # Proxy /api -> http://localhost:8080 en desarrollo
+    ├── vite.config.ts                     # Dev proxy /api -> http://localhost:8080
     └── src/
-        ├── api/                           # Tipos TS y cliente fetch (ErrorEnvelope)
-        ├── hooks/                         # useClusterEvents y useLogStream (SSE)
-        ├── components/                    # GpuBar, StatusBadge, LogDrawer, Modales
+        ├── api/                           # TS types and fetch client (ErrorEnvelope)
+        ├── hooks/                         # useClusterEvents and useLogStream (SSE)
+        ├── components/                    # GpuBar, StatusBadge, LogDrawer, Modals
         └── views/                         # NodesView, DeploymentsView, ModelsView, PresetsView
 ```
 
 ---
 
-## 🚀 Guía de Despliegue Paso a Paso
+## 🐳 Docker Compose Deployment (Recommended)
 
-### 1. Prerrequisitos
-* **Linux con GPUs NVIDIA** (driver + `nvidia-smi` / NVML) y binarios compilados de `llama.cpp` (`llama-server` y `rpc-server`).
-* **Python 3.11+** y **`uv`** para `llamad-backend`.
-* **Node.js 20+** y **`npm`** para `llamad-portal`.
-
-### 2. Instalar y arrancar el Agente GPU (en cada nodo NVIDIA remoto)
-Copia o clona `llamad-backend` en el nodo GPU (p. ej. `ameno.edv.uniovi.es`), instala dependencias y lanza el agente con un token compartido:
+Prerequisites on GPU hosts: Docker Engine, Docker Compose v2, and the NVIDIA Container Toolkit.
 
 ```bash
-cd llamad-backend
+cd llamad-store/deploy
+cp .env.example .env
+# Set DOCKERHUB_NAMESPACE, AGENT_TOKEN, and LLAMAD_SERVER_TAG (cuda12.8 or cuda12.4)
+
+# On the coordinator host (starts llamad-coordinator + llamad-portal on host networking)
+docker compose --profile coordinator pull
+docker compose --profile coordinator up -d
+
+# On each remote GPU worker host (starts llamad-agent + rpc-server on :9090 / :50052)
+docker compose --profile agent pull
+docker compose --profile agent up -d
+```
+
+See [llamad-store/deploy/README.md](./llamad-store/deploy/README.md) for local publishing (`publish.sh`) and GitHub Actions CI details.
+
+---
+
+## 🚀 Local Bare-Metal Startup Guide
+
+### 1. Prerequisites
+* **NVIDIA Linux hosts** (driver + `nvidia-smi` / NVML) and compiled `llama.cpp` binaries (`llama-server` and `rpc-server`).
+* **Python 3.11+** and **`uv`** for `llamad-server`.
+* **Node.js 20+** and **`npm`** for `llamad-portal`.
+
+### 2. Install and start the GPU Node Agent (on each remote NVIDIA node)
+Clone `llamad-server` on the GPU node (e.g. `ameno.edv.uniovi.es`), install dependencies, and start the agent with a shared token:
+
+```bash
+cd llamad-server
 uv sync
 
-AGENT_TOKEN="mi-token-secreto-del-cluster" \
-RPC_SERVER_BIN="/ruta/a/build/bin/rpc-server" \
+AGENT_TOKEN="my-cluster-secret-token" \
+RPC_SERVER_BIN="/path/to/build/bin/rpc-server" \
 RPC_SERVER_HOST="0.0.0.0" \
 RPC_SERVER_PORT=50052 \
 uv run llamad-agent --host 0.0.0.0 --port 9090
 ```
 
-> **Seguridad:** El agente nunca acepta rutas de ejecutables ni comandos arbitrarios por HTTP; `RPC_SERVER_BIN` se fija localmente por variable de entorno y todas las peticiones `/agent/v1/*` requieren `Authorization: Bearer <AGENT_TOKEN>`.
+> **Security:** The agent never accepts executable paths or arbitrary shell commands over HTTP; `RPC_SERVER_BIN` is pinned locally via environment variable and every `/agent/v1/*` request requires `Authorization: Bearer <AGENT_TOKEN>`.
 
-### 3. Instalar y arrancar el Coordinador FastAPI
-En el nodo coordinador (donde viven los modelos Ollama/GGUF y se lanzará `llama-server`):
+### 3. Install and start the FastAPI Coordinator
+On the coordinator host (where Ollama/GGUF models live and `llama-server` runs):
 
 ```bash
-cd llamad-backend
+cd llamad-server
 uv sync --extra dev
 
-AGENT_TOKEN="mi-token-secreto-del-cluster" \
-LLAMA_SERVER_BIN="/ruta/a/build/bin/llama-server" \
-RPC_SERVER_BIN="/ruta/a/build/bin/rpc-server" \
+AGENT_TOKEN="my-cluster-secret-token" \
+LLAMA_SERVER_BIN="/path/to/build/bin/llama-server" \
+RPC_SERVER_BIN="/path/to/build/bin/rpc-server" \
 OLLAMA_MODELS_DIR="/usr/share/ollama/.ollama/models" \
-GGUF_MODELS_DIRS="/ruta/a/modelos-gguf" \
+GGUF_MODELS_DIRS="/path/to/gguf-models" \
 DB_PATH="./data/llamad.db" \
 uv run llamad-coordinator --host 0.0.0.0 --port 8080
 ```
 
-### 4. Instalar y arrancar el Portal Web React
-En modo desarrollo, Vite redirige automáticamente `/api/*` a `http://localhost:8080`:
+### 4. Install and start the React Web Portal
+In development mode, Vite automatically proxies `/api/*` to `http://localhost:8080`:
 
 ```bash
 cd llamad-portal
@@ -160,35 +198,35 @@ npm install
 npm run dev
 ```
 
-Abre `http://localhost:5173` en el navegador. Si el coordinador corre en otra máquina o puerto, configura `VITE_API_BASE_URL=http://<host>:8080`.
+Open `http://localhost:5173` in your browser. If the coordinator runs on a different host or port, set `VITE_API_BASE_URL=http://<host>:8080`.
 
 ---
 
-## 📡 Contrato API y Flujo en Tiempo Real
+## 📡 API Contract & Real-Time Flow
 
-| Capa | Endpoints principales | Propósito |
+| Layer | Key Endpoints | Purpose |
 | :--- | :--- | :--- |
-| **Nodos y RPC** | `GET/POST /api/v1/nodes`, `DELETE /api/v1/nodes/{id}`, `POST /api/v1/nodes/{id}/rpc/{start,stop,restart}`, `GET .../rpc/logs` | Inventario, telemetría GPU en vivo y control remoto/local de `rpc-server` |
-| **Modelos** | `GET /api/v1/models`, `POST /api/v1/models/scan` | Resolución de manifests/blobs Ollama (`sha256-*`) y archivos `.gguf` |
-| **Despliegues** | `POST /api/v1/deployments/preview-command`, `GET/POST /api/v1/deployments`, `POST .../stop`, `POST .../restart`, `DELETE ...`, `GET .../logs` | Vista previa validada, lanzamiento sin shell, control de puertos (`409 PORT_IN_USE`) y logs SSE |
-| **Presets** | `GET/POST /api/v1/presets`, `GET/PUT/DELETE /api/v1/presets/{id}` | Perfiles de despliegue reutilizables persistidos en SQLite |
-| **Eventos SSE** | `GET /api/v1/events` | Stream global con eventos `node.metrics`, `node.rpc_status` y `deployment.status` |
-| **Agente interno** | `GET /agent/v1/status`, `POST /agent/v1/rpc/{start,stop,restart}`, `GET /agent/v1/rpc/logs` | Comunicación segura coordinador ↔ nodo GPU con Bearer token |
+| **Nodes & RPC** | `GET/POST /api/v1/nodes`, `DELETE /api/v1/nodes/{id}`, `POST /api/v1/nodes/{id}/rpc/{start,stop,restart}`, `GET .../rpc/logs` | Inventory, live GPU telemetry, and local/remote `rpc-server` control |
+| **Models** | `GET /api/v1/models`, `POST /api/v1/models/scan` | Ollama manifest/blob resolution (`sha256-*`) and `.gguf` discovery |
+| **Deployments** | `POST /api/v1/deployments/preview-command`, `GET/POST /api/v1/deployments`, `POST .../stop`, `POST .../restart`, `DELETE ...`, `GET .../logs` | Validated preview, no-shell launch, port conflict guard (`409 PORT_IN_USE`), and SSE logs |
+| **Presets** | `GET/POST /api/v1/presets`, `GET/PUT/DELETE /api/v1/presets/{id}` | Reusable deployment profiles persisted in SQLite |
+| **SSE Events** | `GET /api/v1/events` | Global stream emitting `node.metrics`, `node.rpc_status`, and `deployment.status` |
+| **Internal Agent** | `GET /agent/v1/status`, `POST /agent/v1/rpc/{start,stop,restart}`, `GET /agent/v1/rpc/logs` | Authenticated coordinator ↔ GPU node communication via Bearer token |
 
 ---
 
-## 🧪 Verificación y Tests
+## 🧪 Verification & Tests
 
-### Backend (`llamad-backend`)
-Ejecuta la suite completa (unitarios de configuración, esquemas contra `openapi.yaml`, SQLite + reconciliación, escáner Ollama/GGUF, telemetría NVIDIA e integración E2E coordinador + agente):
+### Backend (`llamad-server`)
+Run the full test suite (config, OpenAPI schema parity, SQLite + reconciliation, Ollama/GGUF scanner, NVIDIA telemetry, and coordinator/agent E2E):
 
 ```bash
-cd llamad-backend
+cd llamad-server
 uv run pytest -v
 ```
 
 ### Frontend (`llamad-portal`)
-Ejecuta los tests de Vitest + React Testing Library y verifica el type-check y bundle de producción:
+Run Vitest + React Testing Library tests and verify TypeScript type-checking and the production bundle:
 
 ```bash
 cd llamad-portal
@@ -196,8 +234,8 @@ npm test
 npm run build
 ```
 
-### Especificaciones OpenSpec (`llamad-store`)
-Valida las tres capacidades principales del store compartido:
+### OpenSpec Specifications (`llamad-store`)
+Validate all four master capabilities in the shared store:
 
 ```bash
 cd llamad-store
@@ -206,24 +244,25 @@ openspec validate --specs
 
 ---
 
-## ⚖️ Arquitectura: Solo Coordinador vs. Coordinador + Agente GPU
+## ⚖️ Architecture: Coordinator-Only vs. Coordinator + GPU Agent
 
-| Capacidad | Solo Coordinador (Enfoque A) | Coordinador + Agente GPU (Implementado) |
+| Capability | Coordinator-Only (Approach A) | Coordinator + GPU Agent (Implemented) |
 | :--- | :--- | :--- |
-| **Lanzar/parar `llama-server` y logs** | ✅ Soportado en el coordinador | ✅ Soportado + sondeo `/health` en vivo |
-| **Detectar si `:50052` responde** | ⚠️ Solo healthcheck TCP básico | ✅ Estado de proceso (`running`/`stopped`, PID, logs SSE) |
-| **Telemetría real de VRAM / Temp / Carga** | ❌ No disponible en nodos remotos | ✅ En vivo vía `pynvml` / `nvidia-smi` + SSE `node.metrics` |
-| **Arrancar/reiniciar `rpc-server` desde la web** | ❌ Requiere SSH manual en cada nodo | ✅ Control directo autenticado (`POST /agent/v1/rpc/*`) |
-| **Seguridad en ejecución** | ⚠️ Riesgo si se usa shell | ✅ `create_subprocess_exec` sin shell + allowlist `modelPath` + Bearer token |
+| **Start/stop `llama-server` & logs** | ✅ Supported on coordinator | ✅ Supported + live `/health` polling |
+| **Detect `:50052` availability** | ⚠️ Basic TCP check only | ✅ Process state (`running`/`stopped`), PID, SSE logs |
+| **Live VRAM / Temp / Utilization** | ❌ Unavailable on remote nodes | ✅ Live via `pynvml` / `nvidia-smi` + SSE `node.metrics` |
+| **Start/restart `rpc-server` from UI** | ❌ Requires manual SSH per node | ✅ Direct authenticated control (`POST /agent/v1/rpc/*`) |
+| **Execution security** | ⚠️ Risk if shell is used | ✅ No-shell `create_subprocess_exec` + `modelPath` allowlist + Bearer token |
 
-## Some captures
+## Screenshots
+
 Node Design
 ![Node Design](./llamad-portal/images/node_design.png)
 
 Cluster Design
 ![Cluster Design](./llamad-portal/images/cluster_design.png)
 
-Model
+Models
 ![Models](./llamad-portal/images/models.png)
 
 Deployment
@@ -233,4 +272,4 @@ Deployment Design
 ![Deployment Design](./llamad-portal/images/deployment_design.png)
 
 Cluster Deployment
-![Cluster Desployment](./llamad-portal/images/cluster_deployment.png)
+![Cluster Deployment](./llamad-portal/images/cluster_deployment.png)
