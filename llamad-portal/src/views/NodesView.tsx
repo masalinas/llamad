@@ -36,9 +36,9 @@ export function NodesView({
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-100">Nodos del Clúster GPU</h2>
+          <h2 className="text-lg font-semibold text-slate-100">GPU Cluster Nodes</h2>
           <p className="text-xs text-slate-400">
-            Telemetría NVIDIA en tiempo real y control del proceso `rpc-server` por nodo.
+            Real-time NVIDIA telemetry and per-node `rpc-server` process control.
           </p>
         </div>
         <button
@@ -47,16 +47,16 @@ export function NodesView({
           className="inline-flex items-center gap-2 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3.5 py-2 text-xs font-medium text-cyan-200 hover:bg-cyan-500/25"
         >
           <Plus className="h-4 w-4" />
-          Registrar nodo
+          Register Node
         </button>
       </div>
 
       {nodes.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 p-10 text-center">
           <Server className="mx-auto mb-3 h-8 w-8 text-slate-600" />
-          <p className="text-sm text-slate-300">No hay nodos GPU registrados.</p>
+          <p className="text-sm text-slate-300">No GPU nodes registered.</p>
           <p className="mt-1 text-xs text-slate-500">
-            Registra el coordinador local o un nodo remoto como ameno.edv.uniovi.es.
+            Register the local coordinator or a remote node such as ameno.edv.uniovi.es.
           </p>
         </div>
       ) : (
@@ -143,7 +143,7 @@ export function NodesView({
 
                   <div className="space-y-2">
                     {node.gpus.length === 0 ? (
-                      <p className="text-xs text-slate-500">Sin telemetría de GPUs disponible.</p>
+                      <p className="text-xs text-slate-500">No GPU telemetry available.</p>
                     ) : (
                       node.gpus.map((gpu) => <GpuBar key={gpu.index} gpu={gpu} />)
                     )}
@@ -157,7 +157,7 @@ export function NodesView({
                     className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Eliminar nodo
+                    Remove node
                   </button>
                 </div>
               </article>

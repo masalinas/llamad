@@ -168,12 +168,12 @@ describe('Llamad Portal App', () => {
     expect(await screen.findByText(/VRAM: 18.0 \/ 24.0 GB/)).toBeInTheDocument();
 
     // Switch to Deployments -> sees updated running status
-    await user.click(screen.getByRole('button', { name: /Despliegues/i }));
+    await user.click(screen.getByRole('button', { name: /Deployments/i }));
     expect(screen.getByText('llm-cluster-8081')).toBeInTheDocument();
     expect(screen.getByText('running')).toBeInTheDocument();
 
     // Switch to Models & Presets
-    await user.click(screen.getByRole('button', { name: /Modelos/i }));
+    await user.click(screen.getByRole('button', { name: /Models/i }));
     expect(screen.getByText('llama3.3:70b-q4_K_M')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Presets/i }));
@@ -197,7 +197,7 @@ describe('Llamad Portal App', () => {
     expect(await screen.findByText(/AGENT_UNREACHABLE/)).toBeInTheDocument();
 
     // Go to Deployments, open Logs drawer, emit log line, and stop deployment
-    await user.click(screen.getByRole('button', { name: /Despliegues/i }));
+    await user.click(screen.getByRole('button', { name: /Deployments/i }));
     await user.click(screen.getByRole('button', { name: /Logs/i }));
 
     const logEs = MockEventSource.instances.find((es) => es.url.includes('/deployments/dep-01/logs'))!;
@@ -214,8 +214,8 @@ describe('Llamad Portal App', () => {
       await screen.findByText(/HTTP server is listening on http:\/\/0\.0\.0\.0:8081/),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Cerrar logs/i }));
-    await user.click(screen.getByRole('button', { name: /Detener/i }));
+    await user.click(screen.getByRole('button', { name: /Close logs/i }));
+    await user.click(screen.getByRole('button', { name: /^Stop$/i }));
     expect(stopDepSpy).toHaveBeenCalledWith('dep-01');
   });
 
@@ -226,16 +226,16 @@ describe('Llamad Portal App', () => {
       args: ['llama-server'],
     });
     vi.spyOn(apiClient, 'createDeployment').mockRejectedValue(
-      new ApiClientError(409, 'PORT_IN_USE', 'El puerto 8081 ya esta ocupado.'),
+      new ApiClientError(409, 'PORT_IN_USE', 'Port 8081 is already in use.'),
     );
 
     render(<App />);
     await screen.findByText(/NVIDIA RTX 4090/);
 
-    await user.click(screen.getByRole('button', { name: /Nuevo Despliegue/i }));
+    await user.click(screen.getByRole('button', { name: /New Deployment/i }));
 
     // Adjust slider for local node
-    const slider = screen.getByLabelText(/Peso tensorSplit para local/i);
+    const slider = screen.getByLabelText(/tensorSplit weight for local/i);
     fireEvent.change(slider, { target: { value: '0.33' } });
 
     await waitFor(() => {
@@ -244,9 +244,9 @@ describe('Llamad Portal App', () => {
     expect(await screen.findByText(/llama-server -m \/models\/blob/)).toBeInTheDocument();
 
     // Launch -> 409 PORT_IN_USE keeps modal open and shows alert
-    await user.click(screen.getByRole('button', { name: /Lanzar llama-server/i }));
+    await user.click(screen.getByRole('button', { name: /Launch llama-server/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/PORT_IN_USE/);
-    expect(screen.getByRole('dialog', { name: /Nuevo despliegue llama-server/i })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /New llama-server deployment/i })).toBeInTheDocument();
   });
 
   it('rescans models and edits/deletes presets', async () => {
@@ -261,19 +261,19 @@ describe('Llamad Portal App', () => {
     render(<App />);
     await screen.findByText(/NVIDIA RTX 4090/);
 
-    await user.click(screen.getByRole('button', { name: /Modelos/i }));
-    await user.click(screen.getByRole('button', { name: /Escanear modelos/i }));
+    await user.click(screen.getByRole('button', { name: /Models/i }));
+    await user.click(screen.getByRole('button', { name: /Scan models/i }));
     expect(scanSpy).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole('button', { name: /Presets/i }));
-    await user.click(screen.getByRole('button', { name: /Editar Llama 3\.3 70B Dual/i }));
-    const nameInput = screen.getByLabelText(/Nombre del preset/i);
+    await user.click(screen.getByRole('button', { name: /Edit Llama 3\.3 70B Dual/i }));
+    const nameInput = screen.getByLabelText(/Preset name/i);
     await user.clear(nameInput);
     await user.type(nameInput, 'Llama 3.3 Updated');
-    await user.click(screen.getByRole('button', { name: /Guardar cambios/i }));
+    await user.click(screen.getByRole('button', { name: /Save changes/i }));
     expect(updatePresetSpy).toHaveBeenCalledTimes(1);
 
-    await user.click(await screen.findByRole('button', { name: /Eliminar Llama 3\.3 Updated/i }));
+    await user.click(await screen.findByRole('button', { name: /Delete Llama 3\.3 Updated/i }));
     expect(deletePresetSpy).toHaveBeenCalledWith('preset-01');
   });
 });

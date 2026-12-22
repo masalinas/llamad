@@ -114,12 +114,23 @@ TOC_STRUCTURE: list[SectionSpec] = [
     SectionSpec(
         "sec-8",
         "8.",
+        "Containerized Delivery, Docker Hub & Compose",
+        [
+            SubSection("sec-8-1", "8.1", "Self-Contained Multi-CUDA Server Image (llamad-server)"),
+            SubSection("sec-8-2", "8.2", "Production Portal Image & Unbuffered SSE Proxy (llamad-portal)"),
+            SubSection("sec-8-3", "8.3", "Docker Hub Publishing (Local publish.sh & GitHub Actions CI)"),
+            SubSection("sec-8-4", "8.4", "Profile-Based Host-Networked Docker Compose (llamad-store/deploy)"),
+        ],
+    ),
+    SectionSpec(
+        "sec-9",
+        "9.",
         "Local Startup Guide, Verification & PDF Regeneration",
         [
-            SubSection("sec-8-1", "8.1", "Prerequisites & Environment Variables"),
-            SubSection("sec-8-2", "8.2", "Starting GPU Agents, Coordinator & Web Portal"),
-            SubSection("sec-8-3", "8.3", "End-to-End cURL Smoke Test & Automated Test Suites"),
-            SubSection("sec-8-4", "8.4", "Deterministic Regeneration of This Technical PDF"),
+            SubSection("sec-9-1", "9.1", "Prerequisites & Environment Variables"),
+            SubSection("sec-9-2", "9.2", "Starting GPU Agents, Coordinator & Web Portal"),
+            SubSection("sec-9-3", "9.3", "End-to-End cURL Smoke Test & Automated Test Suites"),
+            SubSection("sec-9-4", "9.4", "Deterministic Regeneration of This Technical PDF"),
         ],
     ),
 ]
@@ -151,7 +162,7 @@ def render_svg_architecture() -> str:
     llamad-store — Single Source of Truth (OpenSpec + OpenAPI 3.1.0)
   </text>
   <text x="430" y="49" text-anchor="middle" fill="#93c5fd" font-size="10.5" font-family="monospace">
-    contracts/openapi.yaml  |  openspec/specs/ (3 master specs)  |  openspec/changes/archive/ (3)  |  docs/
+    contracts/openapi.yaml  |  openspec/specs/ (4 master specs)  |  deploy/compose.yaml  |  docs/
   </text>
 
   <!-- Column 1: Frontend Portal -->
@@ -236,7 +247,80 @@ def render_svg_architecture() -> str:
   <rect x="292" y="358" width="262" height="16" rx="4" fill="#dcfce7"/>
   <text x="423" y="370" text-anchor="middle" fill="#15803d" font-size="9" font-weight="600" font-family="sans-serif">No-Shell Subprocess Exec + modelPath Allowlist</text>
   <rect x="570" y="358" width="264" height="16" rx="4" fill="#fef3c7"/>
-  <text x="702" y="370" text-anchor="middle" fill="#a16207" font-size="9" font-weight="600" font-family="sans-serif">16 Pytest (BE + E2E) + 8 Vitest (FE) + 3 OpenSpec</text>
+  <text x="702" y="370" text-anchor="middle" fill="#a16207" font-size="9" font-weight="600" font-family="sans-serif">16 Pytest (BE + E2E) + 8 Vitest (FE) + 4 OpenSpec</text>
+</svg>
+"""
+
+
+def render_svg_docker_delivery() -> str:
+    return """
+<svg viewBox="0 0 860 250" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;">
+  <defs>
+    <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr4-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <!-- Top Docker Hub Registry -->
+  <rect x="12" y="10" width="836" height="62" rx="8" fill="#0f172a"/>
+  <text x="430" y="30" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700" font-family="sans-serif">
+    Docker Hub Registry — Published via deploy/publish.sh &amp; GitHub Actions (docker-publish.yml)
+  </text>
+  <rect x="30" y="40" width="380" height="22" rx="4" fill="#1e3a8a"/>
+  <text x="220" y="55" text-anchor="middle" fill="#dbeafe" font-size="9.5" font-family="monospace">
+    &lt;ns&gt;/llamad-server:cuda12.8 (:latest) | :cuda12.4
+  </text>
+  <rect x="450" y="40" width="380" height="22" rx="4" fill="#065f46"/>
+  <text x="640" y="55" text-anchor="middle" fill="#d1fae5" font-size="9.5" font-family="monospace">
+    &lt;ns&gt;/llamad-portal:latest (Node 22 → Nginx 1.27)
+  </text>
+
+  <!-- Arrows down to hosts -->
+  <line x1="220" y1="72" x2="220" y2="98" stroke="#2563eb" stroke-width="2" marker-end="url(#arr4)"/>
+  <line x1="640" y1="72" x2="640" y2="98" stroke="#2563eb" stroke-width="2" marker-end="url(#arr4)"/>
+
+  <!-- Coordinator Host -->
+  <rect x="12" y="102" width="446" height="136" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="12" y="102" width="446" height="26" rx="8" fill="#1d4ed8"/>
+  <rect x="12" y="116" width="446" height="12" fill="#1d4ed8"/>
+  <text x="235" y="119" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" font-family="sans-serif">
+    Coordinator Host — docker compose --profile coordinator up -d (network_mode: host)
+  </text>
+
+  <rect x="24" y="138" width="198" height="88" rx="6" fill="#ffffff" stroke="#3b82f6" stroke-width="1"/>
+  <text x="123" y="155" text-anchor="middle" fill="#1e3a8a" font-size="10" font-weight="700" font-family="sans-serif">llamad-portal (Nginx)</text>
+  <text x="34" y="172" fill="#334155" font-size="8.8" font-family="monospace">listen ${PORTAL_PORT:-5173}</text>
+  <text x="34" y="187" fill="#334155" font-size="8.8" font-family="monospace">/api/* → 127.0.0.1:8080</text>
+  <text x="34" y="202" fill="#334155" font-size="8.8" font-family="monospace">proxy_buffering off (SSE)</text>
+  <text x="34" y="217" fill="#475569" font-size="8.5" font-family="sans-serif">SPA fallback: try_files</text>
+
+  <rect x="236" y="138" width="210" height="88" rx="6" fill="#ffffff" stroke="#10b981" stroke-width="1"/>
+  <text x="341" y="155" text-anchor="middle" fill="#065f46" font-size="10" font-weight="700" font-family="sans-serif">llamad-coordinator (:8080)</text>
+  <text x="246" y="172" fill="#334155" font-size="8.8" font-family="monospace">NVIDIA GPU + llama-server :8081+</text>
+  <text x="246" y="187" fill="#334155" font-size="8.8" font-family="monospace">Vol: ./data → /app/data</text>
+  <text x="246" y="202" fill="#334155" font-size="8.8" font-family="monospace">Vol: ollama/models (:ro)</text>
+  <text x="246" y="217" fill="#475569" font-size="8.5" font-family="sans-serif">Pinned LLAMA_CPP_REF binaries</text>
+
+  <!-- Worker Host -->
+  <rect x="492" y="102" width="356" height="136" rx="8" fill="#fefce8" stroke="#eab308" stroke-width="1.5"/>
+  <rect x="492" y="102" width="356" height="26" rx="8" fill="#a16207"/>
+  <rect x="492" y="116" width="356" height="12" fill="#a16207"/>
+  <text x="670" y="119" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" font-family="sans-serif">
+    Worker GPU Host — --profile agent up -d (host net)
+  </text>
+
+  <rect x="506" y="138" width="328" height="88" rx="6" fill="#ffffff" stroke="#ca8a04" stroke-width="1"/>
+  <text x="670" y="156" text-anchor="middle" fill="#854d0e" font-size="10" font-weight="700" font-family="sans-serif">llamad-agent (:9090) + rpc-server (:50052)</text>
+  <text x="518" y="174" fill="#334155" font-size="9" font-family="monospace">command: ["agent"]  |  NVIDIA GPU passthrough</text>
+  <text x="518" y="191" fill="#334155" font-size="9" font-family="monospace">LLAMAD_SERVER_TAG=cuda12.8 (R570+) or cuda12.4 (R550+)</text>
+  <text x="518" y="208" fill="#475569" font-size="8.8" font-family="sans-serif">Same LLAMA_CPP_REF guarantees RPC wire parity across nodes</text>
+
+  <!-- RPC Arrow between hosts -->
+  <line x1="458" y1="182" x2="490" y2="182" stroke="#059669" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arr4-green)"/>
+  <text x="474" y="175" text-anchor="middle" fill="#047857" font-size="8.5" font-weight="700" font-family="monospace">RPC</text>
 </svg>
 """
 
@@ -392,6 +476,7 @@ def build_html(page_map: dict[str, int]) -> str:
     svg_arch = render_svg_architecture()
     svg_openspec = render_svg_openspec_flow()
     svg_pipeline = render_svg_deployment_pipeline()
+    svg_docker = render_svg_docker_delivery()
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -795,7 +880,7 @@ def build_html(page_map: dict[str, int]) -> str:
     </div>
     <div>
       <div class="meta-label">Verified Quality &amp; Specs</div>
-      <div class="meta-value">3 OpenSpec Master Specs • 16 Pytest (BE/E2E) • 8 Vitest (FE)</div>
+      <div class="meta-value">4 OpenSpec Master Specs • 16 Pytest • 8 Vitest • Docker/Compose</div>
     </div>
   </div>
 </section>
@@ -852,21 +937,21 @@ def build_html(page_map: dict[str, int]) -> str:
     <tbody>
       <tr>
         <td><code>llamad-store</code></td>
-        <td><code>contracts/openapi.yaml</code>, <code>openspec/specs/</code>, <code>openspec/changes/archive/</code>, <code>docs/</code></td>
-        <td>Centralized OpenSpec governance (3 master specs, 3 archived changes), authoritative OpenAPI 3.1.0 contract, and technical PDF documentation.</td>
-        <td>No runtime application code.</td>
+        <td><code>contracts/openapi.yaml</code>, <code>openspec/</code>, <code>deploy/</code>, <code>docs/</code></td>
+        <td>Centralized OpenSpec governance (4 master specs), authoritative OpenAPI 3.1.0 contract, profile-based Docker Compose bundle + local publisher, and technical PDF documentation.</td>
+        <td>No runtime app code.<br/>Compose profiles</td>
       </tr>
       <tr>
         <td><code>llamad-server</code></td>
-        <td><code>src/llamad/{'{'}agent,coordinator,runtime,schemas{'}'}</code>, <code>pyproject.toml</code>, <code>tests/</code></td>
-        <td>Single Python/FastAPI package with two entrypoints: cluster coordinator (<code>/api/v1</code>, SQLite, model scan, <code>llama-server</code>) and NVIDIA GPU agent (<code>/agent/v1</code>, <code>rpc-server</code>).</td>
+        <td><code>src/llamad/{'{'}agent,coordinator,runtime,schemas{'}'}</code>, <code>Dockerfile</code>, <code>build.sh</code>, CI workflow, <code>tests/</code></td>
+        <td>Single Python/FastAPI package and self-contained multi-CUDA Docker image with two entrypoints: coordinator (<code>/api/v1</code>, SQLite, model scan, <code>llama-server</code>) and NVIDIA GPU agent (<code>/agent/v1</code>, <code>rpc-server</code>).</td>
         <td>Coordinator <code>:8080</code><br/>Agent <code>:9090</code><br/>RPC <code>:50052</code></td>
       </tr>
       <tr>
         <td><code>llamad-portal</code></td>
-        <td><code>src/{'{'}api,hooks,components,views{'}'}</code>, <code>vite.config.ts</code>, <code>package.json</code></td>
-        <td>React 19 + TypeScript SPA implementing the 4 operator views, progressive deployment modal with <code>-ts</code> sliders, live command preview, and SSE log drawers.</td>
-        <td>Dev <code>:5173</code> (proxies <code>/api</code> → <code>:8080</code>)</td>
+        <td><code>src/{'{'}api,hooks,components,views{'}'}</code>, <code>Dockerfile</code>, <code>nginx.conf.template</code>, CI workflow</td>
+        <td>React 19 + TypeScript SPA and Nginx production container with unbuffered <code>/api/*</code> SSE proxying, 4 operator views, progressive deployment modal, and live log drawers.</td>
+        <td>Dev/Prod <code>:5173</code> (proxies <code>/api</code> → <code>:8080</code>)</td>
       </tr>
     </tbody>
   </table>
@@ -887,22 +972,32 @@ def build_html(page_map: dict[str, int]) -> str:
     ├── .agents/skills/openspec-*/SKILL.md <span class="cm"># Agentic OpenSpec skills (explore, propose, apply, sync, archive)</span>
     ├── contracts/
     │   └── openapi.yaml                   <span class="cm"># Authoritative OpenAPI 3.1.0 contract (24 endpoints, 118 $refs)</span>
+    ├── deploy/
+    │   ├── compose.yaml                   <span class="cm"># Host-networked Compose with `coordinator` &amp; `agent` profiles</span>
+    │   ├── .env.example                   <span class="cm"># Documented Docker Hub, CUDA tag, token, model &amp; port variables</span>
+    │   ├── publish.sh                     <span class="cm"># Local multi-variant &amp; --auto Docker Hub build/push script</span>
+    │   └── README.md                      <span class="cm"># Docker Hub publishing and host deployment runbook</span>
     ├── docs/
     │   ├── generate_tech_pdf.py           <span class="cm"># Deterministic 2-pass PDF generator (HTML + SVG + Chrome + pypdf)</span>
     │   ├── doc-tech.html                  <span class="cm"># Generated HTML5/CSS3 source</span>
     │   └── doc-tech.pdf                   <span class="cm"># Final A4 technical manual with ToC &amp; Document Outlines</span>
     └── openspec/
         ├── config.yaml                    <span class="cm"># Schema configuration (spec-driven)</span>
-        ├── specs/                         <span class="cm"># 3 validated master specifications</span>
+        ├── specs/                         <span class="cm"># 4 validated master specifications</span>
         │   ├── cluster-rest-api/spec.md
         │   ├── gpu-node-agent/spec.md
-        │   └── cluster-web-portal/spec.md
-        └── changes/archive/               <span class="cm"># 2026-12-18-{{rest-api-contract, backend-fastapi, frontend-portal}}</span></pre>
+        │   ├── cluster-web-portal/spec.md
+        │   └── container-delivery/spec.md
+        └── changes/archive/               <span class="cm"># Archived changes (rest-api, backend, portal, pdf, rename, docker-delivery)</span></pre>
 
   <h2 id="sec-2-2">2.2 Repository llamad-server (Coordinator &amp; NVIDIA GPU Agent)</h2>
   <pre class="dark-code">llamad-server/
+├── Dockerfile                             <span class="cm"># Self-contained multi-stage CUDA + llama.cpp + Python 3.11 image</span>
+├── .dockerignore                          <span class="cm"># Excludes .venv, data, caches, tests from build context</span>
+├── build.sh                               <span class="cm"># Auto-detects host CUDA &amp; GPU compute_cap via nvidia-smi</span>
+├── .github/workflows/docker-publish.yml   <span class="cm"># Matrix CI publishing :cuda12.8 (:latest) &amp; :cuda12.4 to Docker Hub</span>
 ├── pyproject.toml                         <span class="cm"># Hatchling package; scripts: llamad-coordinator, llamad-agent, llamad</span>
-├── README.md                              <span class="cm"># Setup, env vars, and uvicorn startup commands</span>
+├── README.md                              <span class="cm"># Setup, env vars, uvicorn &amp; Docker build/run commands</span>
 ├── src/llamad/
 │   ├── cli.py                             <span class="cm"># CLI entrypoints launching uvicorn factory apps</span>
 │   ├── config.py                          <span class="cm"># CoordinatorSettings &amp; AgentSettings (pydantic-settings)</span>
@@ -925,9 +1020,13 @@ def build_html(page_map: dict[str, int]) -> str:
 
   <h2 id="sec-2-3">2.3 Repository llamad-portal (React 19 Web Operator Portal)</h2>
   <pre class="dark-code">llamad-portal/
+├── Dockerfile                             <span class="cm"># Multi-stage Node 22 build → Nginx 1.27 Alpine runtime</span>
+├── nginx.conf.template                    <span class="cm"># SPA fallback + unbuffered /api/* SSE proxy (envsubst template)</span>
+├── .dockerignore                          <span class="cm"># Excludes node_modules, dist, local env files</span>
+├── .github/workflows/docker-publish.yml   <span class="cm"># CI workflow publishing &lt;ns&gt;/llamad-portal to Docker Hub</span>
 ├── package.json &amp; package-lock.json       <span class="cm"># React 19, TS 5.7, Vite 6, Tailwind CSS v4, Lucide, Vitest 3</span>
 ├── vite.config.ts                         <span class="cm"># Port 5173 + dev proxy /api → http://localhost:8080 + jsdom test</span>
-├── README.md                              <span class="cm"># Dev server, VITE_API_BASE_URL, build &amp; test commands</span>
+├── README.md                              <span class="cm"># Dev server, VITE_API_BASE_URL, Docker, build &amp; test commands</span>
 └── src/
     ├── main.tsx, App.tsx, index.css       <span class="cm"># Dark technical shell, 4-view navigation, live SSE indicator, toasts</span>
     ├── api/{'{'}types.ts, client.ts, client.test.ts{'}'}
@@ -986,6 +1085,11 @@ def build_html(page_map: dict[str, int]) -> str:
         <td><code>cluster-web-portal</code></td>
         <td>Four-view operator SPA, live <code>/api/v1/events</code> synchronization, progressive deployment modal with <code>-ts</code> sliders &amp; preview, and real-time SSE log drawers.</td>
         <td><code>2026-12-18-frontend-portal</code></td>
+      </tr>
+      <tr>
+        <td><code>container-delivery</code></td>
+        <td>Self-contained multi-CUDA server image, Nginx SSE portal image, local + GitHub Actions Docker Hub publishing, and profile-based host-networked Docker Compose deployment.</td>
+        <td><code>2026-12-22-docker-delivery</code></td>
       </tr>
     </tbody>
   </table>
@@ -1291,7 +1395,7 @@ def build_html(page_map: dict[str, int]) -> str:
       <tr>
         <td><strong>OpenSpec Store</strong></td>
         <td><code>openspec validate --specs</code></td>
-        <td>3/3 master specs passing (<code>cluster-rest-api</code>, <code>gpu-node-agent</code>, <code>cluster-web-portal</code>); 118 OpenAPI <code>$ref</code>s and 21 schema examples verified.</td>
+        <td>4/4 master specs passing (<code>cluster-rest-api</code>, <code>gpu-node-agent</code>, <code>cluster-web-portal</code>, <code>container-delivery</code>); 118 OpenAPI <code>$ref</code>s and 21 schema examples verified.</td>
       </tr>
       <tr>
         <td><strong>Backend Suite</strong></td>
@@ -1299,9 +1403,9 @@ def build_html(page_map: dict[str, int]) -> str:
         <td>16/16 tests passing (config, OpenAPI schema parity, process/RPC runtime, NVML/CSV fallback, SQLite reconciliation, Ollama/GGUF scan, full ASGI E2E).</td>
       </tr>
       <tr>
-        <td><strong>Frontend Suite &amp; Build</strong></td>
-        <td><code>npm test</code> &amp; <code>npm run build</code></td>
-        <td>8/8 Vitest tests passing; zero TypeScript errors; production Vite bundle built cleanly.</td>
+        <td><strong>Frontend &amp; Container Delivery</strong></td>
+        <td><code>npm test</code>, <code>docker build</code>, <code>docker compose config</code></td>
+        <td>8/8 Vitest tests passing; portal Docker image built and verified with <code>nginx -t</code> + <code>envsubst</code>; both Compose profiles and CI workflows validated.</td>
       </tr>
     </tbody>
   </table>
@@ -1310,11 +1414,98 @@ def build_html(page_map: dict[str, int]) -> str:
 <!-- ==================== SECTION 8 ==================== -->
 <section id="sec-8" class="section-start">
   <div class="section-banner">
-    <h1>8. Local Startup Guide, Verification &amp; PDF Regeneration</h1>
+    <h1>8. Containerized Delivery, Docker Hub &amp; Compose</h1>
+    <p>Self-contained multi-CUDA server image, Nginx SSE portal image, dual Docker Hub publishing, and profile-based Compose deployment.</p>
+  </div>
+
+  <div class="diagram-card">{svg_docker}</div>
+  <p class="figure-caption">Figure 8.1: Container delivery architecture from Docker Hub images to coordinator and remote GPU worker hosts via Compose profiles.</p>
+
+  <h2 id="sec-8-1">8.1 Self-Contained Multi-CUDA Server Image (llamad-server)</h2>
+  <p>
+    Because <code>llama.cpp</code>'s RPC wire protocol is unversioned and breaks across mismatched builds,
+    <code>llamad-server/Dockerfile</code> compiles both <code>llama-server</code> and <code>rpc-server</code> from the same
+    pinned <code>ARG LLAMA_CPP_REF</code> (default <code>b13608</code>) with <code>-DGGML_CUDA=ON -DGGML_RPC=ON</code> and
+    packages them alongside Python 3.11+ (<code>uv</code>) in a single runtime image supporting both
+    <code>ENTRYPOINT ["llamad"]</code> modes (<code>coordinator</code> default, or <code>agent</code>).
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:20%">Image Tag</th>
+        <th style="width:18%">CUDA Base</th>
+        <th style="width:26%"><code>CUDA_ARCHS</code></th>
+        <th style="width:36%">Target NVIDIA Hosts</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>:cuda12.8</code>, <code>:latest</code></td>
+        <td><code>12.8.1</code></td>
+        <td><code>75;80;86;89;90;120</code></td>
+        <td>Drivers <code>&gt;= 570</code>; native Blackwell RTX 5090 (<code>sm_120</code>) plus Turing, Ampere, Ada, and Hopper GPUs.</td>
+      </tr>
+      <tr>
+        <td><code>:cuda12.4</code></td>
+        <td><code>12.4.1</code></td>
+        <td><code>75;80;86;89;90</code></td>
+        <td>Heterogeneous worker nodes running older NVIDIA drivers (<code>&gt;= 550</code>) with identical RPC protocol parity.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    For fast zero-flag local builds, <code>llamad-server/build.sh</code> inspects <code>nvidia-smi</code> to detect the host
+    driver's maximum CUDA version and local GPU <code>compute_cap</code> (e.g., <code>CUDA 13.0</code> + <code>120</code> on an
+    RTX 5090 → <code>CUDA_VERSION=12.8.1</code>, <code>CUDA_ARCHS=120</code>), with <code>--portable</code> available to
+    compile the full multi-GPU architecture list for cluster distribution.
+  </p>
+
+  <h2 id="sec-8-2">8.2 Production Portal Image &amp; Unbuffered SSE Proxy (llamad-portal)</h2>
+  <p>
+    <code>llamad-portal/Dockerfile</code> uses a two-stage build (<code>node:22-alpine</code> → <code>nginx:1.27-alpine</code>)
+    to serve the static Vite bundle and proxy <code>/api/*</code> to the coordinator via
+    <code>nginx.conf.template</code> (rendered at container boot by Nginx's built-in <code>envsubst</code> using
+    <code>NGINX_ENVSUBST_FILTER="^(PORTAL_PORT|COORDINATOR_UPSTREAM)$"</code>):
+  </p>
+  <ul>
+    <li><strong>Runtime-Configurable Endpoints:</strong> <code>PORTAL_PORT</code> (default <code>5173</code>) and <code>COORDINATOR_UPSTREAM</code> (default <code>http://127.0.0.1:8080</code>) require zero frontend rebuilds when ports change.</li>
+    <li><strong>Real-Time SSE Streaming:</strong> <code>location /api/</code> enforces <code>proxy_http_version 1.1</code>, <code>proxy_set_header Connection ""</code>, <code>proxy_buffering off</code>, <code>proxy_cache off</code>, and <code>proxy_read_timeout 3600s</code> so <code>/api/v1/events</code> and log streams deliver frames immediately.</li>
+    <li><strong>SPA Routing:</strong> <code>location /</code> applies <code>try_files $uri $uri/ /index.html</code> for client-side routes.</li>
+  </ul>
+
+  <h2 id="sec-8-3">8.3 Docker Hub Publishing (Local publish.sh &amp; GitHub Actions CI)</h2>
+  <ul>
+    <li><strong>Local Publisher (<code>llamad-store/deploy/publish.sh</code>):</strong> Builds and pushes <code>&lt;DOCKERHUB_NAMESPACE&gt;/llamad-server</code> (<code>:cuda12.8</code>, <code>:latest</code>, <code>:cuda12.4</code>) and <code>&lt;DOCKERHUB_NAMESPACE&gt;/llamad-portal</code> (<code>:latest</code>). Supports <code>--auto</code> (host <code>nvidia-smi</code> auto-detection), <code>--version &lt;ver&gt;</code>, <code>--cuda-variants</code>, <code>--server-only</code>, <code>--portal-only</code>, and <code>--no-push</code>.</li>
+    <li><strong>GitHub Actions CI (<code>.github/workflows/docker-publish.yml</code>):</strong> Present in both <code>llamad-server</code> (matrix over <code>cuda12.8</code> and <code>cuda12.4</code> with runner disk cleanup and GHA Buildx cache) and <code>llamad-portal</code>. Triggered on <code>v*</code> tags and <code>workflow_dispatch</code> using <code>secrets.DOCKERHUB_USERNAME</code> and <code>secrets.DOCKERHUB_TOKEN</code>.</li>
+  </ul>
+
+  <h2 id="sec-8-4">8.4 Profile-Based Host-Networked Docker Compose (llamad-store/deploy)</h2>
+  <p>
+    <code>llamad-store/deploy/compose.yaml</code> (paired with <code>.env.example</code>) uses <code>network_mode: host</code>
+    so dynamically spawned <code>llama-server</code> ports (<code>8081+</code>) are immediately reachable without port-range
+    mappings and high-bandwidth RPC tensor traffic (<code>:50052</code>) incurs zero Docker bridge NAT overhead:
+  </p>
+  <pre class="dark-code"><span class="cm"># 1. Prepare environment from template (set DOCKERHUB_NAMESPACE, AGENT_TOKEN, LLAMAD_SERVER_TAG)</span>
+cd llamad-store/deploy &amp;&amp; cp .env.example .env
+
+<span class="cm"># 2. Coordinator host (starts llamad-coordinator + llamad-portal with GPU, SQLite &amp; models volumes)</span>
+docker compose --profile coordinator pull &amp;&amp; docker compose --profile coordinator up -d
+
+<span class="cm"># 3. Remote GPU worker host (starts only llamad-agent + rpc-server with NVIDIA GPU passthrough)</span>
+docker compose --profile agent pull &amp;&amp; docker compose --profile agent up -d
+
+<span class="cm"># 4. Local Docker Hub publishing (all portable variants, or --auto for host-detected CUDA/GPU)</span>
+./publish.sh --namespace &lt;youruser&gt; --version 0.1.0</pre>
+</section>
+
+<!-- ==================== SECTION 9 ==================== -->
+<section id="sec-9" class="section-start">
+  <div class="section-banner">
+    <h1>9. Local Startup Guide, Verification &amp; PDF Regeneration</h1>
     <p>Step-by-step operational runbook to boot GPU agents, the coordinator, the React portal, and automated test suites.</p>
   </div>
 
-  <h2 id="sec-8-1">8.1 Prerequisites &amp; Environment Variables</h2>
+  <h2 id="sec-9-1">9.1 Prerequisites &amp; Environment Variables</h2>
   <p>
     <strong>Prerequisites:</strong> Linux hosts with NVIDIA drivers (<code>nvidia-smi</code> / NVML), compiled
     <code>llama.cpp</code> binaries (<code>llama-server</code> and <code>rpc-server</code>), Python 3.11+ with
@@ -1357,7 +1548,7 @@ def build_html(page_map: dict[str, int]) -> str:
     </tbody>
   </table>
 
-  <h2 id="sec-8-2">8.2 Starting GPU Agents, Coordinator &amp; Web Portal</h2>
+  <h2 id="sec-9-2">9.2 Starting GPU Agents, Coordinator &amp; Web Portal</h2>
   <pre class="dark-code"><span class="cm"># Terminal 1 (on each remote NVIDIA GPU node, e.g. ameno.edv.uniovi.es)</span>
 cd llamad-server &amp;&amp; uv sync
 AGENT_TOKEN="cluster-secret" \
@@ -1376,7 +1567,7 @@ uv run llamad-coordinator --host 0.0.0.0 --port 8080
 <span class="cm"># Terminal 3 (Web Operator Portal — http://localhost:5173, proxies /api → :8080)</span>
 cd llamad-portal &amp;&amp; npm install &amp;&amp; npm run dev</pre>
 
-  <h2 id="sec-8-3">8.3 End-to-End cURL Smoke Test &amp; Automated Test Suites</h2>
+  <h2 id="sec-9-3">9.3 End-to-End cURL Smoke Test &amp; Automated Test Suites</h2>
   <pre class="dark-code"><span class="cm"># 1. Register a remote NVIDIA GPU node and start rpc-server</span>
 curl -s -X POST http://localhost:8080/api/v1/nodes -H "Content-Type: application/json" \
   -d '{{"name":"ameno.edv.uniovi.es","host":"ameno.edv.uniovi.es","agentPort":9090,"rpcPort":50052,"isLocal":false}}'
@@ -1391,7 +1582,7 @@ uv --directory llamad-server run pytest -v
 npm --prefix llamad-portal test &amp;&amp; npm --prefix llamad-portal run build
 openspec validate --specs</pre>
 
-  <h2 id="sec-8-4">8.4 Deterministic Regeneration of This Technical PDF</h2>
+  <h2 id="sec-9-4">9.4 Deterministic Regeneration of This Technical PDF</h2>
   <div class="callout">
     <div class="callout-title">Deterministic Two-Pass PDF Build</div>
     <p>

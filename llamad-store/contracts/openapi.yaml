@@ -312,7 +312,7 @@ paths:
               example:
                 error:
                   code: PORT_IN_USE
-                  message: El puerto 8081 ya esta ocupado por otro despliegue activo.
+                  message: Port 8081 is already in use by another active deployment.
                   details:
                     port: 8081
                     deploymentId: dep-01
@@ -653,7 +653,7 @@ components:
       example:
         error:
           code: PORT_IN_USE
-          message: El puerto 8081 ya esta ocupado por otro despliegue activo.
+          message: Port 8081 is already in use by another active deployment.
           details:
             port: 8081
             deploymentId: dep-01
@@ -1436,7 +1436,7 @@ components:
           example:
             error:
               code: PORT_IN_USE
-              message: El puerto 8081 ya esta ocupado por otro despliegue activo.
+              message: Port 8081 is already in use by another active deployment.
               details:
                 port: 8081
                 deploymentId: dep-01

@@ -51,20 +51,20 @@ export function LogDrawer({ title, subtitle, streamUrl, onClose }: LogDrawerProp
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
             >
               {autoScroll ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              {autoScroll ? 'Pausar scroll' : 'Auto-scroll'}
+              {autoScroll ? 'Pause scroll' : 'Auto-scroll'}
             </button>
             <button
               type="button"
               onClick={clear}
               className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
-              title="Limpiar vista"
+              title="Clear view"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Cerrar logs"
+              aria-label="Close logs"
               className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
             >
               <X className="h-4 w-4" />
@@ -74,7 +74,7 @@ export function LogDrawer({ title, subtitle, streamUrl, onClose }: LogDrawerProp
 
         <div className="flex-1 overflow-y-auto bg-slate-950 p-4 font-mono text-xs leading-relaxed">
           {lines.length === 0 ? (
-            <p className="text-slate-500">Esperando líneas de log desde el servidor...</p>
+            <p className="text-slate-500">Waiting for log lines from server...</p>
           ) : (
             lines.map((entry, idx) => (
               <div

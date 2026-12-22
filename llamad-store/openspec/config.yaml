@@ -1,5 +1,8 @@
 schema: spec-driven
 
+context: |
+  Write all source code, UI labels, error messages, comments, shell scripts, READMEs, OpenAPI contracts, and OpenSpec artifacts in English.
+
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the code.

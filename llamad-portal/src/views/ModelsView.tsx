@@ -28,9 +28,9 @@ export function ModelsView({ models, onScan, onDeployModel }: ModelsViewProps) {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-100">Catálogo de Modelos Locales</h2>
+          <h2 className="text-lg font-semibold text-slate-100">Local Model Catalog</h2>
           <p className="text-xs text-slate-400">
-            Manifests/blobs de Ollama resueltos automáticamente junto con archivos `.gguf`.
+            Automatically resolved Ollama manifests/blobs alongside local `.gguf` files.
           </p>
         </div>
         <button
@@ -40,16 +40,16 @@ export function ModelsView({ models, onScan, onDeployModel }: ModelsViewProps) {
           className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
         >
           <RefreshCw className={`h-4 w-4 ${scanning ? 'animate-spin' : ''}`} />
-          {scanning ? 'Escaneando...' : 'Escanear modelos'}
+          {scanning ? 'Scanning...' : 'Scan models'}
         </button>
       </div>
 
       {models.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 p-10 text-center">
           <HardDrive className="mx-auto mb-3 h-8 w-8 text-slate-600" />
-          <p className="text-sm text-slate-300">No se han encontrado modelos locales.</p>
+          <p className="text-sm text-slate-300">No local models found.</p>
           <p className="mt-1 text-xs text-slate-500">
-            Pulsa "Escanear modelos" o revisa OLLAMA_MODELS_DIR / GGUF_MODELS_DIRS en el coordinador.
+            Click "Scan models" or check OLLAMA_MODELS_DIR / GGUF_MODELS_DIRS on the coordinator.
           </p>
         </div>
       ) : (
@@ -57,11 +57,11 @@ export function ModelsView({ models, onScan, onDeployModel }: ModelsViewProps) {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-800 bg-slate-900/90 text-slate-400">
               <tr>
-                <th className="px-4 py-3 font-medium">Modelo</th>
-                <th className="px-4 py-3 font-medium">Origen</th>
-                <th className="px-4 py-3 font-medium">Cuantización</th>
-                <th className="px-4 py-3 font-medium">Tamaño</th>
-                <th className="px-4 py-3 font-medium text-right">Acción</th>
+                <th className="px-4 py-3 font-medium">Model</th>
+                <th className="px-4 py-3 font-medium">Source</th>
+                <th className="px-4 py-3 font-medium">Quantization</th>
+                <th className="px-4 py-3 font-medium">Size</th>
+                <th className="px-4 py-3 font-medium text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/80">
@@ -97,7 +97,7 @@ export function ModelsView({ models, onScan, onDeployModel }: ModelsViewProps) {
                       className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/20 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/30"
                     >
                       <Rocket className="h-3.5 w-3.5" />
-                      Desplegar
+                      Deploy
                     </button>
                   </td>
                 </tr>

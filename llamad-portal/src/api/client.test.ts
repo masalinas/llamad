@@ -43,7 +43,7 @@ describe('apiClient', () => {
           JSON.stringify({
             error: {
               code: 'PORT_IN_USE',
-              message: 'El puerto 8081 ya esta ocupado.',
+              message: 'Port 8081 is already in use.',
               details: { port: 8081 },
             },
           }),
@@ -56,7 +56,7 @@ describe('apiClient', () => {
       name: 'ApiClientError',
       status: 409,
       code: 'PORT_IN_USE',
-      message: 'El puerto 8081 ya esta ocupado.',
+      message: 'Port 8081 is already in use.',
     });
 
     vi.stubGlobal(

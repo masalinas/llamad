@@ -21,18 +21,18 @@ export function PresetsView({
   return (
     <section className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-slate-100">Presets de Despliegue</h2>
+        <h2 className="text-lg font-semibold text-slate-100">Deployment Presets</h2>
         <p className="text-xs text-slate-400">
-          Perfiles reutilizables para relanzar configuraciones de `llama-server` con un clic.
+          Reusable profiles to relaunch `llama-server` configurations with a single click.
         </p>
       </div>
 
       {presets.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 p-10 text-center">
           <Bookmark className="mx-auto mb-3 h-8 w-8 text-slate-600" />
-          <p className="text-sm text-slate-300">No hay presets guardados todavía.</p>
+          <p className="text-sm text-slate-300">No presets saved yet.</p>
           <p className="mt-1 text-xs text-slate-500">
-            Usa "Guardar como Preset" desde el modal "Nuevo Despliegue".
+            Use "Save as Preset" from the "New Deployment" modal.
           </p>
         </div>
       ) : (
@@ -70,7 +70,7 @@ export function PresetsView({
                     KV: <strong className="font-mono text-slate-200">{preset.config.cacheTypeK}</strong>
                   </span>
                   <span>
-                    Nodos: <strong className="font-mono text-slate-200">{preset.config.nodes.length}</strong>
+                    Nodes: <strong className="font-mono text-slate-200">{preset.config.nodes.length}</strong>
                   </span>
                 </div>
               </div>
@@ -82,26 +82,26 @@ export function PresetsView({
                   className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/20 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/30"
                 >
                   <Rocket className="h-3.5 w-3.5" />
-                  Cargar en despliegue
+                  Load into deployment
                 </button>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setEditing(preset)}
-                    aria-label={`Editar ${preset.name}`}
+                    aria-label={`Edit ${preset.name}`}
                     className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-300 hover:bg-slate-800"
                   >
                     <Pencil className="h-3.5 w-3.5" />
-                    Editar
+                    Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => onDeletePreset(preset.id)}
-                    aria-label={`Eliminar ${preset.name}`}
+                    aria-label={`Delete ${preset.name}`}
                     className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Eliminar
+                    Delete
                   </button>
                 </div>
               </div>

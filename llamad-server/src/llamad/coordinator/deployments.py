@@ -121,7 +121,7 @@ class DeploymentManager:
                 raise ApiError(
                     409,
                     "PORT_IN_USE",
-                    f"El puerto {port} ya esta ocupado por otro despliegue activo.",
+                    f"Port {port} is already in use by another active deployment.",
                     {"port": port, "deploymentId": dep.id},
                 )
 

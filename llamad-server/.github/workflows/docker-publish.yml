@@ -1,0 +1,93 @@
+name: Publish llamad-server Docker Images
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      llama_cpp_ref:
+        description: 'Pinned llama.cpp git tag or commit SHA'
+        required: false
+        default: 'b13608'
+      version_tag:
+        description: 'Optional extra version tag (e.g. 0.1.0)'
+        required: false
+        default: ''
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: cuda12.8
+            cuda_version: '12.8.1'
+            cuda_archs: '75;80;86;89;90;120'
+            is_latest: true
+          - name: cuda12.4
+            cuda_version: '12.4.1'
+            cuda_archs: '75;80;86;89;90'
+            is_latest: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space for CUDA build
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Compute image tags
+        id: tags
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          VARIANT: ${{ matrix.name }}
+          IS_LATEST: ${{ matrix.is_latest }}
+          INPUT_VERSION: ${{ github.event.inputs.version_tag }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          IMAGE="${DOCKERHUB_USERNAME}/llamad-server"
+          TAGS="${IMAGE}:${VARIANT}"
+          if [ "${IS_LATEST}" = "true" ]; then
+            TAGS="${TAGS},${IMAGE}:latest"
+          fi
+          VERSION=""
+          if [ -n "${INPUT_VERSION}" ]; then
+            VERSION="${INPUT_VERSION}"
+          elif [ "${REF_TYPE}" = "tag" ]; then
+            VERSION="${REF_NAME#v}"
+          fi
+          if [ -n "${VERSION}" ]; then
+            TAGS="${TAGS},${IMAGE}:${VERSION}-${VARIANT}"
+            if [ "${IS_LATEST}" = "true" ]; then
+              TAGS="${TAGS},${IMAGE}:${VERSION}"
+            fi
+          fi
+          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push image (${{ matrix.name }})
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          build-args: |
+            CUDA_VERSION=${{ matrix.cuda_version }}
+            CUDA_ARCHS=${{ matrix.cuda_archs }}
+            LLAMA_CPP_REF=${{ github.event.inputs.llama_cpp_ref || 'b13608' }}
+          cache-from: type=gha,scope=llamad-server-${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=llamad-server-${{ matrix.name }}

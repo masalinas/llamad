@@ -1,0 +1,61 @@
+services:
+  llamad-coordinator:
+    profiles: ["coordinator"]
+    image: ${DOCKERHUB_NAMESPACE:?Set DOCKERHUB_NAMESPACE in .env}/llamad-server:${LLAMAD_SERVER_TAG:-cuda12.8}
+    container_name: llamad-coordinator
+    command: ["coordinator"]
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      COORDINATOR_HOST: ${COORDINATOR_HOST:-0.0.0.0}
+      COORDINATOR_PORT: ${COORDINATOR_PORT:-8080}
+      AGENT_TOKEN: ${AGENT_TOKEN:?Set AGENT_TOKEN in .env}
+      RPC_SERVER_HOST: ${RPC_SERVER_HOST:-0.0.0.0}
+      RPC_SERVER_PORT: ${RPC_SERVER_PORT:-50052}
+      OLLAMA_MODELS_DIR: ${OLLAMA_MODELS_DIR:-/usr/share/ollama/.ollama/models}
+      GGUF_MODELS_DIRS: ${GGUF_MODELS_DIRS:-}
+      DB_PATH: /app/data/llamad.db
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-2.5}
+    volumes:
+      - ${DATA_DIR:-./data}:/app/data
+      - ${OLLAMA_MODELS_DIR:-/usr/share/ollama/.ollama/models}:${OLLAMA_MODELS_DIR:-/usr/share/ollama/.ollama/models}:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  llamad-portal:
+    profiles: ["coordinator"]
+    image: ${DOCKERHUB_NAMESPACE:?Set DOCKERHUB_NAMESPACE in .env}/llamad-portal:${LLAMAD_PORTAL_TAG:-latest}
+    container_name: llamad-portal
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      - llamad-coordinator
+    environment:
+      PORTAL_PORT: ${PORTAL_PORT:-5173}
+      COORDINATOR_UPSTREAM: http://127.0.0.1:${COORDINATOR_PORT:-8080}
+
+  llamad-agent:
+    profiles: ["agent"]
+    image: ${DOCKERHUB_NAMESPACE:?Set DOCKERHUB_NAMESPACE in .env}/llamad-server:${LLAMAD_SERVER_TAG:-cuda12.8}
+    container_name: llamad-agent
+    command: ["agent"]
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      AGENT_HOST: ${AGENT_HOST:-0.0.0.0}
+      AGENT_PORT: ${AGENT_PORT:-9090}
+      AGENT_TOKEN: ${AGENT_TOKEN:?Set AGENT_TOKEN in .env}
+      RPC_SERVER_HOST: ${RPC_SERVER_HOST:-0.0.0.0}
+      RPC_SERVER_PORT: ${RPC_SERVER_PORT:-50052}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

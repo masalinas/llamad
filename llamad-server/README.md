@@ -1,62 +1,62 @@
 # llamad-server
 
-Backend en Python + FastAPI para gestionar un clúster GPU distribuido (NVIDIA Linux) con `rpc-server` y `llama-server`. Implementa el contrato público `/api/v1/*` + SSE (`contracts/openapi.yaml`) y el contrato interno `/agent/v1/*` entre el coordinador y los agentes de nodos GPU.
+Python + FastAPI backend for managing a distributed NVIDIA Linux GPU cluster with `rpc-server` and `llama-server`. Implements the public `/api/v1/*` + SSE contract (`contracts/openapi.yaml`) and the internal `/agent/v1/*` contract between the coordinator and GPU node agents.
 
-## Instalación
+## Installation
 
 ```bash
 uv sync --extra dev
 ```
 
-## Variables de entorno
+## Environment Variables
 
-### Coordinador (`llamad-coordinator`)
-| Variable | Defecto | Descripción |
+### Coordinator (`llamad-coordinator`)
+| Variable | Default | Description |
 | --- | --- | --- |
-| `COORDINATOR_HOST` | `0.0.0.0` | Dirección de escucha del coordinador |
-| `COORDINATOR_PORT` | `8080` | Puerto HTTP del coordinador |
-| `LLAMA_SERVER_BIN` | `./build/bin/llama-server` | Ruta al binario `llama-server` |
-| `RPC_SERVER_BIN` | `./build/bin/rpc-server` | Ruta al binario `rpc-server` (usado para nodos `isLocal: true`) |
-| `RPC_SERVER_HOST` | `0.0.0.0` | Host de enlace para `rpc-server` local |
-| `RPC_SERVER_PORT` | `50052` | Puerto de enlace para `rpc-server` local |
-| `OLLAMA_MODELS_DIR` | `/usr/share/ollama/.ollama/models` | Carpeta raíz de modelos Ollama (`manifests/` + `blobs/`) |
-| `GGUF_MODELS_DIRS` | *(vacío)* | Lista separada por `:` de carpetas `.gguf` permitidas (allowlist) |
-| `AGENT_TOKEN` | `changeme` | Token Bearer compartido con los agentes GPU remotos |
-| `DB_PATH` | `./data/llamad.db` | Ruta del archivo SQLite de persistencia |
-| `POLL_INTERVAL_SECONDS` | `2.5` | Intervalo de sondeo de telemetría GPU y `/health` |
+| `COORDINATOR_HOST` | `0.0.0.0` | Coordinator HTTP bind address |
+| `COORDINATOR_PORT` | `8080` | Coordinator HTTP port |
+| `LLAMA_SERVER_BIN` | `./build/bin/llama-server` | Path to the `llama-server` binary |
+| `RPC_SERVER_BIN` | `./build/bin/rpc-server` | Path to the `rpc-server` binary (used for `isLocal: true` nodes) |
+| `RPC_SERVER_HOST` | `0.0.0.0` | Bind host for local `rpc-server` |
+| `RPC_SERVER_PORT` | `50052` | Bind port for local `rpc-server` |
+| `OLLAMA_MODELS_DIR` | `/usr/share/ollama/.ollama/models` | Root directory for Ollama models (`manifests/` + `blobs/`) |
+| `GGUF_MODELS_DIRS` | *(empty)* | Colon-separated allowlist of `.gguf` model directories |
+| `AGENT_TOKEN` | `changeme` | Shared Bearer token for remote GPU agents |
+| `DB_PATH` | `./data/llamad.db` | Path to the SQLite persistence database |
+| `POLL_INTERVAL_SECONDS` | `2.5` | Polling interval for GPU telemetry and `/health` checks |
 
-### Agente GPU (`llamad-agent`)
-| Variable | Defecto | Descripción |
+### GPU Node Agent (`llamad-agent`)
+| Variable | Default | Description |
 | --- | --- | --- |
-| `AGENT_HOST` | `0.0.0.0` | Dirección de escucha del agente |
-| `AGENT_PORT` | `9090` | Puerto HTTP del agente |
-| `AGENT_TOKEN` | `changeme` | Token Bearer obligatorio (`Authorization: Bearer <token>`) |
-| `RPC_SERVER_BIN` | `./build/bin/rpc-server` | Ruta local al binario `rpc-server` |
-| `RPC_SERVER_HOST` | `0.0.0.0` | Host de enlace de `rpc-server` |
-| `RPC_SERVER_PORT` | `50052` | Puerto de enlace de `rpc-server` |
+| `AGENT_HOST` | `0.0.0.0` | Agent HTTP bind address |
+| `AGENT_PORT` | `9090` | Agent HTTP port |
+| `AGENT_TOKEN` | `changeme` | Required Bearer token (`Authorization: Bearer <token>`) |
+| `RPC_SERVER_BIN` | `./build/bin/rpc-server` | Local path to the `rpc-server` binary |
+| `RPC_SERVER_HOST` | `0.0.0.0` | Bind host for `rpc-server` |
+| `RPC_SERVER_PORT` | `50052` | Bind port for `rpc-server` |
 
-## Ejecución
+## Running Locally
 
-### Coordinador
+### Coordinator
 ```bash
-AGENT_TOKEN="mi-token-secreto" \
-LLAMA_SERVER_BIN="/ruta/a/llama-server" \
+AGENT_TOKEN="my-secret-token" \
+LLAMA_SERVER_BIN="/path/to/llama-server" \
 uv run llamad-coordinator --host 0.0.0.0 --port 8080
 ```
 
-O directamente con `uvicorn`:
+Or directly with `uvicorn`:
 ```bash
 uv run uvicorn llamad.coordinator.app:create_coordinator_app --factory --host 0.0.0.0 --port 8080
 ```
 
-### Agente GPU (en cada nodo NVIDIA Linux remoto)
+### GPU Node Agent (on each remote NVIDIA Linux node)
 ```bash
-AGENT_TOKEN="mi-token-secreto" \
-RPC_SERVER_BIN="/ruta/a/rpc-server" \
+AGENT_TOKEN="my-secret-token" \
+RPC_SERVER_BIN="/path/to/rpc-server" \
 uv run llamad-agent --host 0.0.0.0 --port 9090
 ```
 
-O directamente con `uvicorn`:
+Or directly with `uvicorn`:
 ```bash
 uv run uvicorn llamad.agent.app:create_agent_app --factory --host 0.0.0.0 --port 9090
 ```
@@ -65,4 +65,49 @@ uv run uvicorn llamad.agent.app:create_agent_app --factory --host 0.0.0.0 --port
 
 ```bash
 uv run pytest -q
+```
+
+## Docker (Self-Contained CUDA)
+
+The `Dockerfile` builds a single self-contained image with Python 3.11+, `llamad-server`, `llama-server`, and `rpc-server` compiled from the same pinned `LLAMA_CPP_REF` with CUDA and RPC support.
+
+### Building
+
+```bash
+# Automatic: detects host CUDA driver version and local GPU Compute Capability via nvidia-smi
+./build.sh -t <youruser>/llamad-server:latest
+
+# Automatic CUDA detection with wide multi-GPU architectures for distribution across nodes
+./build.sh --portable -t <youruser>/llamad-server:cuda12.8
+
+# Or build manually by selecting a CUDA variant:
+# CUDA 12.8 variant (drivers >= 570, includes native RTX 5090 sm_120)
+docker build \
+  --build-arg CUDA_VERSION=12.8.1 \
+  --build-arg CUDA_ARCHS="75;80;86;89;90;120" \
+  --build-arg LLAMA_CPP_REF=b13608 \
+  -t <youruser>/llamad-server:cuda12.8 .
+
+# CUDA 12.4 variant (worker nodes with drivers >= 550)
+docker build \
+  --build-arg CUDA_VERSION=12.4.1 \
+  --build-arg CUDA_ARCHS="75;80;86;89;90" \
+  --build-arg LLAMA_CPP_REF=b13608 \
+  -t <youruser>/llamad-server:cuda12.4 .
+```
+
+### Running
+
+```bash
+# Coordinator mode (host networking + GPU + SQLite + models)
+docker run --rm --gpus all --network host \
+  -e AGENT_TOKEN="my-secret-token" \
+  -v "$(pwd)/data:/app/data" \
+  -v "/usr/share/ollama/.ollama/models:/usr/share/ollama/.ollama/models:ro" \
+  <youruser>/llamad-server:cuda12.8 coordinator
+
+# Remote GPU node agent mode
+docker run --rm --gpus all --network host \
+  -e AGENT_TOKEN="my-secret-token" \
+  <youruser>/llamad-server:cuda12.8 agent
 ```

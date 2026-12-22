@@ -68,7 +68,7 @@ export function App() {
       if (err instanceof ApiClientError) {
         pushToast('error', `${err.code}: ${err.message}`);
       } else {
-        pushToast('error', err instanceof Error ? err.message : 'Error inesperado');
+        pushToast('error', err instanceof Error ? err.message : 'Unexpected error');
       }
     },
     [pushToast],
@@ -126,7 +126,7 @@ export function App() {
   const handleRegisterNode = async (payload: CreateNodeRequest) => {
     const created = await apiClient.createNode(payload);
     setNodes((prev) => [...prev, created]);
-    pushToast('info', `Nodo ${created.name} registrado.`);
+    pushToast('info', `Node ${created.name} registered.`);
   };
 
   const handleDeleteNode = async (id: string) => {
@@ -157,7 +157,7 @@ export function App() {
     try {
       const refreshed = await apiClient.scanModels();
       setModels(refreshed);
-      pushToast('info', `${refreshed.length} modelo(s) encontrados.`);
+      pushToast('info', `${refreshed.length} model(s) found.`);
     } catch (err) {
       reportError(err);
     }
@@ -168,7 +168,7 @@ export function App() {
     const created = await apiClient.createDeployment(payload);
     setDeployments((prev) => [...prev, created]);
     setActiveTab('deployments');
-    pushToast('info', `Despliegue ${created.name} lanzado en :${created.config.port}.`);
+    pushToast('info', `Deployment ${created.name} launched on :${created.config.port}.`);
   };
 
   const handleStopDeployment = async (id: string) => {
@@ -202,13 +202,13 @@ export function App() {
   const handleSavePreset = async (payload: PresetInput) => {
     const created = await apiClient.createPreset(payload);
     setPresets((prev) => [...prev, created]);
-    pushToast('info', `Preset "${created.name}" guardado.`);
+    pushToast('info', `Preset "${created.name}" saved.`);
   };
 
   const handleUpdatePreset = async (id: string, payload: PresetInput) => {
     const updated = await apiClient.updatePreset(id, payload);
     setPresets((prev) => prev.map((p) => (p.id === id ? updated : p)));
-    pushToast('info', `Preset "${updated.name}" actualizado.`);
+    pushToast('info', `Preset "${updated.name}" updated.`);
   };
 
   const handleDeletePreset = async (id: string) => {
@@ -227,9 +227,9 @@ export function App() {
   };
 
   const navItems: Array<{ id: TabId; label: string; icon: typeof Server; count: number }> = [
-    { id: 'nodes', label: 'Nodos GPU', icon: Server, count: nodes.length },
-    { id: 'deployments', label: 'Despliegues', icon: Cpu, count: deployments.length },
-    { id: 'models', label: 'Modelos', icon: HardDrive, count: models.length },
+    { id: 'nodes', label: 'GPU Nodes', icon: Server, count: nodes.length },
+    { id: 'deployments', label: 'Deployments', icon: Cpu, count: deployments.length },
+    { id: 'models', label: 'Models', icon: HardDrive, count: models.length },
     { id: 'presets', label: 'Presets', icon: Bookmark, count: presets.length },
   ];
 
@@ -258,14 +258,14 @@ export function App() {
           className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400"
         >
           <Plus className="h-4 w-4" />
-          Nuevo Despliegue
+          New Deployment
         </button>
       </header>
 
       <div className="flex flex-1 flex-col md:flex-row">
         {/* Sidebar */}
         <aside className="border-b border-slate-800 bg-slate-900/40 p-3 md:w-56 md:border-r md:border-b-0">
-          <nav aria-label="Navegación principal" className="flex gap-1 md:flex-col">
+          <nav aria-label="Main navigation" className="flex gap-1 md:flex-col">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -296,7 +296,7 @@ export function App() {
         {/* Main Content */}
         <main className="flex-1 p-5 lg:p-7">
           {loading ? (
-            <p className="text-sm text-slate-400">Cargando estado del clúster...</p>
+            <p className="text-sm text-slate-400">Loading cluster status...</p>
           ) : activeTab === 'nodes' ? (
             <NodesView
               nodes={nodes}
@@ -359,7 +359,7 @@ export function App() {
               <span>{t.text}</span>
               <button
                 type="button"
-                aria-label="Descartar notificación"
+                aria-label="Dismiss notification"
                 onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
                 className="text-slate-400 hover:text-slate-100"
               >
