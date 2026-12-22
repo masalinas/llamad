@@ -256,20 +256,20 @@ openspec validate --specs
 
 ## Screenshots
 
-Node
-![Node](./llamad-portal/images/node.png)
+Node Form
+![Node](./llamad-portal/images/node_form.png)
 
-Cluster Design
+Cluster Nodes
 ![Cluster Nodes](./llamad-portal/images/cluster_nodes.png)
 
-Models
+List of Models
 ![Models](./llamad-portal/images/models.png)
 
-Deployment Design
+Deployment Form
 ![Deployment Form](./llamad-portal/images/deployment_form.png)
 
-Deployment
-![Deployment](./llamad-portal/images/deployment.png)
+List of deployments
+![Deployment](./llamad-portal/images/deployments.png)
 
-Presets
+List of Presets
 ![Presets](./llamad-portal/images/presets.png)
