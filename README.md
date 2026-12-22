@@ -257,6 +257,7 @@ openspec validate --specs
 ## Screenshots
 
 1. Node Form
+
 ![Node](./llamad-portal/images/node_form.png)
 
 2. Cluster Nodes
