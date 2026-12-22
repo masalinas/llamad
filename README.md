@@ -258,24 +258,24 @@ openspec validate --specs
 
 1. Node Form
 
- ![Node](./llamad-portal/images/node_form.png)
+   ![Node](./llamad-portal/images/node_form.png)
 
 2. Cluster Nodes
 
-![Cluster Nodes](./llamad-portal/images/cluster_nodes.png)
+   ![Cluster Nodes](./llamad-portal/images/cluster_nodes.png)
 
 3. List of Models
 
-![Models](./llamad-portal/images/models.png)
+   ![Models](./llamad-portal/images/models.png)
 
 4. Deployment Form
 
-![Deployment Form](./llamad-portal/images/deployment_form.png)
+   ![Deployment Form](./llamad-portal/images/deployment_form.png)
 
 5. List of deployments
 
-![Deployment](./llamad-portal/images/deployments.png)
+   ![Deployment](./llamad-portal/images/deployments.png)
 
 6. List of Presets
 
-![Presets](./llamad-portal/images/presets.png)
+   ![Presets](./llamad-portal/images/presets.png)
