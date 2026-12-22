@@ -10,6 +10,8 @@
 
 > **Distributed Control Plane:** Web orchestration, real-time GPU telemetry, and lifecycle management for `rpc-server` and `llama-server` across a cluster of NVIDIA Linux nodes, designed under OpenAPI 3.1 and OpenSpec governance and delivered as self-contained Docker images.
 
+![llamad](./llamad-store/images/llamad-overview.png)
+
 ---
 
 ## 🎯 Project Purpose
@@ -279,3 +281,6 @@ openspec validate --specs
 6. List of Presets
 
    ![Presets](./llamad-portal/images/presets.png)
+
+7. Llama CLI
+   ![Llama CLI](./llamad-portal/images/ollama_web_cli.png)   
