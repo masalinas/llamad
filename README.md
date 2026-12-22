@@ -283,4 +283,5 @@ openspec validate --specs
    ![Presets](./llamad-portal/images/presets.png)
 
 7. Llama CLI
+
    ![Llama CLI](./llamad-portal/images/ollama_web_cli.png)   
