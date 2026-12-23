@@ -284,4 +284,12 @@ openspec validate --specs
 
 7. Llama CLI
 
-   ![Llama CLI](./llamad-portal/images/ollama_web_cli.png)   
+   ![Llama CLI](./llamad-portal/images/ollama_web_cli.png)
+
+8. Coordinator node container services
+
+   ![Llama CLI](./llamad-portal/images/llamad_coordinator_docker.png)
+
+9. Working node container services
+
+   ![Llama CLI](./llamad-portal/images/llamad_worker_docker.png)
