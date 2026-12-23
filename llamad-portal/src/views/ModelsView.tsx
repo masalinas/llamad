@@ -12,6 +12,12 @@ function formatSizeGb(bytes: number): string {
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 }
 
+function formatVramTooltip(model: Model): string {
+  const est = model.vramEstimate;
+  const sourceLabel = est.method === 'gguf' ? 'GGUF metadata' : 'heuristic';
+  return `Weights: ${formatSizeGb(est.weightsBytes)} + KV Cache (${est.contextSize}, ${est.kvCacheType}): ${formatSizeGb(est.kvCacheBytes)} + Overhead: ${formatSizeGb(est.overheadBytes)} (${sourceLabel})`;
+}
+
 export function ModelsView({ models, onScan, onDeployModel }: ModelsViewProps) {
   const [scanning, setScanning] = useState(false);
 
@@ -61,6 +67,7 @@ export function ModelsView({ models, onScan, onDeployModel }: ModelsViewProps) {
                 <th className="px-4 py-3 font-medium">Source</th>
                 <th className="px-4 py-3 font-medium">Quantization</th>
                 <th className="px-4 py-3 font-medium">Size</th>
+                <th className="px-4 py-3 font-medium">Est. VRAM</th>
                 <th className="px-4 py-3 font-medium text-right">Action</th>
               </tr>
             </thead>
@@ -89,6 +96,12 @@ export function ModelsView({ models, onScan, onDeployModel }: ModelsViewProps) {
                   </td>
                   <td className="px-4 py-3 font-mono text-slate-300">
                     {formatSizeGb(model.sizeBytes)}
+                  </td>
+                  <td
+                    className="px-4 py-3 font-mono text-cyan-200 cursor-help"
+                    title={formatVramTooltip(model)}
+                  >
+                    ~{formatSizeGb(model.estimatedVramBytes)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <button

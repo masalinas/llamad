@@ -56,15 +56,7 @@ export interface LogLineEvent {
 }
 
 export type ModelSource = 'ollama' | 'gguf';
-
-export interface Model {
-  id: string;
-  name: string;
-  source: ModelSource;
-  path: string;
-  sizeBytes: number;
-  quantization: string | null;
-}
+export type ModelVramEstimateMethod = 'gguf' | 'heuristic';
 
 export type SplitMode = 'none' | 'layer' | 'row';
 export type FlashAttentionMode = 'on' | 'off' | 'auto';
@@ -78,6 +70,26 @@ export type KvCacheType =
   | 'iq4_nl'
   | 'q5_0'
   | 'q5_1';
+
+export interface ModelVramEstimate {
+  weightsBytes: number;
+  kvCacheBytes: number;
+  overheadBytes: number;
+  contextSize: number;
+  kvCacheType: KvCacheType;
+  method: ModelVramEstimateMethod;
+}
+
+export interface Model {
+  id: string;
+  name: string;
+  source: ModelSource;
+  path: string;
+  sizeBytes: number;
+  quantization: string | null;
+  estimatedVramBytes: number;
+  vramEstimate: ModelVramEstimate;
+}
 
 export interface DeploymentNodeSplit {
   nodeId: string;

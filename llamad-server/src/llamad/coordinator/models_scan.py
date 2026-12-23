@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from llamad.coordinator.errors import ApiError
+from llamad.coordinator.gguf_meta import estimate_model_vram
 from llamad.schemas import Model
 
 _QUANT_RE = re.compile(r"(IQ[1-4]_[A-Z0-9_]+|Q[2-8]_[A-Z0-9_]+|F16|F32|BF16)", re.IGNORECASE)
@@ -121,6 +122,12 @@ class ModelCatalog:
                 model_name = manifest_file.name
 
             size_bytes = int(model_layer.get("size") or blob_path.stat().st_size)
+            estimated_vram_bytes, vram_estimate, gguf_meta = estimate_model_vram(
+                blob_path, size_bytes
+            )
+            quantization = _detect_quantization(model_name)
+            if quantization is None and gguf_meta is not None:
+                quantization = gguf_meta.quantization
             short_id = blob_filename[:19]  # e.g. sha256-4824460d29f2
             discovered.append(
                 Model(
@@ -129,7 +136,9 @@ class ModelCatalog:
                     source="ollama",
                     path=str(blob_path),
                     sizeBytes=size_bytes,
-                    quantization=_detect_quantization(model_name),
+                    quantization=quantization,
+                    estimatedVramBytes=estimated_vram_bytes,
+                    vramEstimate=vram_estimate,
                 )
             )
         return discovered
@@ -148,14 +157,23 @@ class ModelCatalog:
                     continue
                 seen_paths.add(resolved)
                 digest = hashlib.sha256(str(resolved).encode("utf-8")).hexdigest()[:12]
+                size_bytes = resolved.stat().st_size
+                estimated_vram_bytes, vram_estimate, gguf_meta = estimate_model_vram(
+                    resolved, size_bytes
+                )
+                quantization = _detect_quantization(resolved.name)
+                if quantization is None and gguf_meta is not None:
+                    quantization = gguf_meta.quantization
                 discovered.append(
                     Model(
                         id=f"gguf-{digest}",
                         name=resolved.stem,
                         source="gguf",
                         path=str(resolved),
-                        sizeBytes=resolved.stat().st_size,
-                        quantization=_detect_quantization(resolved.name),
+                        sizeBytes=size_bytes,
+                        quantization=quantization,
+                        estimatedVramBytes=estimated_vram_bytes,
+                        vramEstimate=vram_estimate,
                     )
                 )
         return discovered

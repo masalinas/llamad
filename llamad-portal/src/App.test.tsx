@@ -67,6 +67,15 @@ const sampleModels: Model[] = [
     path: '/usr/share/ollama/.ollama/models/blobs/sha256-4824460d29f2',
     sizeBytes: 42518020096,
     quantization: 'Q4_K_M',
+    estimatedVramBytes: 47143726284,
+    vramEstimate: {
+      weightsBytes: 42518020096,
+      kvCacheBytes: 1426063360,
+      overheadBytes: 3199642828,
+      contextSize: 8192,
+      kvCacheType: 'q8_0',
+      method: 'gguf',
+    },
   },
 ];
 
@@ -175,6 +184,13 @@ describe('Llamad Portal App', () => {
     // Switch to Models & Presets
     await user.click(screen.getByRole('button', { name: /Models/i }));
     expect(screen.getByText('llama3.3:70b-q4_K_M')).toBeInTheDocument();
+    expect(screen.getByText('Est. VRAM')).toBeInTheDocument();
+    const estVramCell = screen.getByText('~43.91 GB');
+    expect(estVramCell).toBeInTheDocument();
+    expect(estVramCell).toHaveAttribute(
+      'title',
+      'Weights: 39.60 GB + KV Cache (8192, q8_0): 1.33 GB + Overhead: 2.98 GB (GGUF metadata)',
+    );
 
     await user.click(screen.getByRole('button', { name: /Presets/i }));
     expect(screen.getByText('Llama 3.3 70B Dual')).toBeInTheDocument();

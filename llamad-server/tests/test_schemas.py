@@ -17,6 +17,7 @@ SCHEMA_MAP = {
     "Node": schemas.Node,
     "CreateNodeRequest": schemas.CreateNodeRequest,
     "LogLineEvent": schemas.LogLineEvent,
+    "ModelVramEstimate": schemas.ModelVramEstimate,
     "Model": schemas.Model,
     "DeploymentNodeSplit": schemas.DeploymentNodeSplit,
     "CreateDeploymentRequest": schemas.CreateDeploymentRequest,

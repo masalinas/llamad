@@ -875,6 +875,47 @@ components:
         - ollama
         - gguf
 
+    ModelVramEstimateMethod:
+      type: string
+      enum:
+        - gguf
+        - heuristic
+
+    ModelVramEstimate:
+      type: object
+      additionalProperties: false
+      required:
+        - weightsBytes
+        - kvCacheBytes
+        - overheadBytes
+        - contextSize
+        - kvCacheType
+        - method
+      properties:
+        weightsBytes:
+          type: integer
+          minimum: 0
+        kvCacheBytes:
+          type: integer
+          minimum: 0
+        overheadBytes:
+          type: integer
+          minimum: 0
+        contextSize:
+          type: integer
+          minimum: 128
+        kvCacheType:
+          $ref: '#/components/schemas/KvCacheType'
+        method:
+          $ref: '#/components/schemas/ModelVramEstimateMethod'
+      example:
+        weightsBytes: 42518020096
+        kvCacheBytes: 1426063360
+        overheadBytes: 3199642828
+        contextSize: 8192
+        kvCacheType: q8_0
+        method: gguf
+
     Model:
       type: object
       additionalProperties: false
@@ -885,6 +926,8 @@ components:
         - path
         - sizeBytes
         - quantization
+        - estimatedVramBytes
+        - vramEstimate
       properties:
         id:
           type: string
@@ -906,6 +949,12 @@ components:
             - string
             - 'null'
           description: Detected quantization label (e.g. Q4_K_M, Q8_0) or null if unknown.
+        estimatedVramBytes:
+          type: integer
+          minimum: 0
+          description: Approximate runtime VRAM requirement in bytes (weights + KV cache + overhead).
+        vramEstimate:
+          $ref: '#/components/schemas/ModelVramEstimate'
       example:
         id: sha256-4824460d29f2
         name: llama3.3:70b-q4_K_M
@@ -913,6 +962,14 @@ components:
         path: /usr/share/ollama/.ollama/models/blobs/sha256-4824460d29f2058aaf6e1118a63a7a197a09bed509f0e7d4e2efb1ee273b447d
         sizeBytes: 42518020096
         quantization: Q4_K_M
+        estimatedVramBytes: 47143726284
+        vramEstimate:
+          weightsBytes: 42518020096
+          kvCacheBytes: 1426063360
+          overheadBytes: 3199642828
+          contextSize: 8192
+          kvCacheType: q8_0
+          method: gguf
 
     SplitMode:
       type: string

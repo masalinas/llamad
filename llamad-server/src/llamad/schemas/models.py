@@ -72,6 +72,19 @@ class LogLineEvent(StrictModel):
 
 
 ModelSource = Literal["ollama", "gguf"]
+ModelVramEstimateMethod = Literal["gguf", "heuristic"]
+SplitMode = Literal["none", "layer", "row"]
+FlashAttentionMode = Literal["on", "off", "auto"]
+KvCacheType = Literal["f32", "f16", "bf16", "q8_0", "q4_0", "q4_1", "iq4_nl", "q5_0", "q5_1"]
+
+
+class ModelVramEstimate(StrictModel):
+    weightsBytes: int = Field(ge=0)
+    kvCacheBytes: int = Field(ge=0)
+    overheadBytes: int = Field(ge=0)
+    contextSize: int = Field(ge=128)
+    kvCacheType: KvCacheType
+    method: ModelVramEstimateMethod
 
 
 class Model(StrictModel):
@@ -81,11 +94,8 @@ class Model(StrictModel):
     path: str = Field(min_length=1)
     sizeBytes: int = Field(ge=0)
     quantization: str | None = None
-
-
-SplitMode = Literal["none", "layer", "row"]
-FlashAttentionMode = Literal["on", "off", "auto"]
-KvCacheType = Literal["f32", "f16", "bf16", "q8_0", "q4_0", "q4_1", "iq4_nl", "q5_0", "q5_1"]
+    estimatedVramBytes: int = Field(ge=0)
+    vramEstimate: ModelVramEstimate
 
 
 class DeploymentNodeSplit(StrictModel):
