@@ -111,3 +111,22 @@ docker run --rm --gpus all --network host \
   -e AGENT_TOKEN="my-secret-token" \
   <youruser>/llamad-server:cuda12.8 agent
 ```
+
+In particular
+
+```shell
+# Coordinator mode (host networking + GPU + SQLite + models)
+docker run -d --name llamad-server \
+--gpus all --network host \
+-e AGENT_TOKEN="simur-secret" \
+-v "llamad-server-data:/app/data" \
+-v "/usr/share/ollama/.ollama/models:/usr/share/ollama/.ollama/models:ro" \
+liquidcomputingio/llamad-server:cuda12.8-1.12 coordinator
+
+# Remote GPU node agent mode
+docker run -d --name llamad-worker \
+--gpus all \
+--network host \
+-e AGENT_TOKEN="simur-secret" \
+liquidcomputingio/llamad-server:cuda12.8-1.12 agent
+```

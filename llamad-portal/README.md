@@ -55,3 +55,14 @@ docker run --rm --network host \
   -e COORDINATOR_UPSTREAM=http://127.0.0.1:8080 \
   <youruser>/llamad-portal:latest
 ```
+
+In particular:
+
+```bash
+# Local GPU Cluster UI Portal
+docker run -d --name llamad-portal \
+  --network host \
+  -e PORTAL_PORT=5173 \
+  -e COORDINATOR_UPSTREAM=http://127.0.0.1:8080 \
+  liquidcomputingio/llamad-portal:1.12
+```
